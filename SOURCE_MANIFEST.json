@@ -1,0 +1,251 @@
+{
+  "version": "1.0.0-prototype",
+  "scope": "Repository source files, excluding this manifest itself and local runtime artifacts.",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 183,
+      "sha256": "ed1b5fd33d940ea051aac18fbb68dcafb88c7069e4399f83b8e18d35be0926b1"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 191,
+      "sha256": "d802b283fbd6852739876b08de0ecf350178a662792a66853dc06c40717e09db"
+    },
+    {
+      "path": "ASSETS.md",
+      "bytes": 2025,
+      "sha256": "fb3b0ff763bb74c78b89b7e14171dd95cdcb84ae68ae18bf0bf5c279a745882a"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 975,
+      "sha256": "caab34d5f4efcfc882566bebecf14d7e782fa9a99dbeb5b3c539065bd9788292"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 2005,
+      "sha256": "37e409fdbfc5eff477f0e0b587c10942bfc64fd7b5e76511cd2348767ece1c11"
+    },
+    {
+      "path": "docs/CURRENT_STATUS.md",
+      "bytes": 3878,
+      "sha256": "cc79a4f6ec9e6a0b6b0356e0ab52e9e45a104adf4c5bb7e357cfd428ddb18b48"
+    },
+    {
+      "path": "docs/GITHUB_IMPORT.md",
+      "bytes": 3628,
+      "sha256": "f4127c01436b9e2c6a02aed685e540ab96e3177528868f2eeab6475b14f51d97"
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "bytes": 4551,
+      "sha256": "607d457d0452a9c14a6dc85fb7c8319bf55be9dc5c8ba8d5ba8d91ae9db89748"
+    },
+    {
+      "path": "docs/presentations/platform-overview.html",
+      "bytes": 6608821,
+      "sha256": "7f830c27c750ffff3180759de9bfa86e5da8f817a42f1ee24cc794055b9b3266"
+    },
+    {
+      "path": "docs/reference/StarSea_Technical_Roadmap_v1.0.docx",
+      "bytes": 44319,
+      "sha256": "d8aafc282308a47bed2525fd6d0caddafa42218d6b166690bc84648e4cceb580"
+    },
+    {
+      "path": "docs/reference/technical-audit-baseline.html",
+      "bytes": 87686,
+      "sha256": "cce135237358e4550091adad249ee5922f26196c666606421dae955cd8063270"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "bytes": 16656,
+      "sha256": "f72b772a2c4460f36747e5654cda2909cc3600fd48c3eeec0f8112379c07cfbd"
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "bytes": 2384,
+      "sha256": "aa717b5ba5949f7d2e3f25e9b7844e5f2fb6ebc285e77dad5a4d3dd68feb49ba"
+    },
+    {
+      "path": "index.html",
+      "bytes": 620,
+      "sha256": "ffba6b3a086f096e58ccd3ada88562b61e7984eb956137808ecb6cdf66cb7c78"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 61497,
+      "sha256": "8d6226f3f75a004acb8a3d69d6b1c7036add9eb71865bf21ba8b116ce0c05419"
+    },
+    {
+      "path": "package.json",
+      "bytes": 688,
+      "sha256": "20191a956e06c4f6241e3fe9e4b7aa2f279c252ffea48c33b9f3b43d85e8ec20"
+    },
+    {
+      "path": "public/assets/creators.png",
+      "bytes": 2636751,
+      "sha256": "aca60fce1faadeed49fca7e228c2b2741f6cc65249aebaec5cc7ed13817b5124"
+    },
+    {
+      "path": "public/favicon.svg",
+      "bytes": 384,
+      "sha256": "a4d841b1d5ec488a978c0b681e49d5932bb865b8321c0b0ad1aa8601739a8382"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7793,
+      "sha256": "5c2fe3028886c3f53e3bf72f504897b27d13588df3d0340c761a63d20eed2e65"
+    },
+    {
+      "path": "scripts/export-preview.mjs",
+      "bytes": 1591,
+      "sha256": "5ac1b1edb185148910615d0a2cee635a44f4f2bc704ed14024eb2e1f2a1a6acb"
+    },
+    {
+      "path": "scripts/smoke-test.mjs",
+      "bytes": 5581,
+      "sha256": "d0be04d3445f46a87e0e90792d81e4eb27caeb6808da16f224fc7ef84b28b681"
+    },
+    {
+      "path": "src/App.tsx",
+      "bytes": 52058,
+      "sha256": "8f61dfa298a821efd9b1864db9769c4ee1c84813c5ba3d635430f293c62ca221"
+    },
+    {
+      "path": "src/ArtistCard.tsx",
+      "bytes": 1359,
+      "sha256": "e2dde2bd8d702b767764ac41887d5b5b3df649c74542c8ec6dc46023f1b09bbf"
+    },
+    {
+      "path": "src/ArtistLogo.tsx",
+      "bytes": 1372,
+      "sha256": "e2af8461df8920912aa4ba7eb8e420349f8de3b535fb4b7b3c4e077001282e8e"
+    },
+    {
+      "path": "src/artists.css",
+      "bytes": 9114,
+      "sha256": "60d94cfe8b2e240e626b1733bf8327b7aa8782961c2788e259b47cd6b2c5e396"
+    },
+    {
+      "path": "src/Atmosphere.tsx",
+      "bytes": 7619,
+      "sha256": "76b6576e8ce78959cc81cfef796e5cf6edf04c5ae4244157cf97905344f1e32f"
+    },
+    {
+      "path": "src/chat-redesign.css",
+      "bytes": 23625,
+      "sha256": "c3384723b3aa9bb87dcd76f66c2bafe93070f46817fb6dba48336325f4fa62c3"
+    },
+    {
+      "path": "src/community.css",
+      "bytes": 20336,
+      "sha256": "552e6ccec68e21b9eef6e95a1eeabf9451445523fd7854e0e2a9bc51a216d41f"
+    },
+    {
+      "path": "src/CreatorChat.tsx",
+      "bytes": 6261,
+      "sha256": "1eae494010a866e95db64a2b9ad05052ae03d262a3375a1e7bdbad249e862f48"
+    },
+    {
+      "path": "src/CreatorSettings.tsx",
+      "bytes": 7542,
+      "sha256": "a62828e1355cf546ad1235c60a31e297a6d283dd4c09e0bbaf6b3a472d8f7c83"
+    },
+    {
+      "path": "src/discovery.css",
+      "bytes": 3628,
+      "sha256": "3c65070069d79387164f7bd66979dc1acb2a35ca25e4fdb9365adcf0563d0b29"
+    },
+    {
+      "path": "src/discoveryData.ts",
+      "bytes": 715,
+      "sha256": "c86deba8cf7600cf443c130fdcb16f9932c273834adc83fe21a74a0de49a9444"
+    },
+    {
+      "path": "src/DiscoveryFilters.tsx",
+      "bytes": 3284,
+      "sha256": "aca3f3afb191d80226c784fac094d3707291c804d4f8d1823300a1ad44ffd0b3"
+    },
+    {
+      "path": "src/GlassSelect.tsx",
+      "bytes": 8635,
+      "sha256": "8db256bf826f9276ebc0caa1f0a2c5a68f5b0ae15103a10abef2236c98ad807c"
+    },
+    {
+      "path": "src/interactions.css",
+      "bytes": 6227,
+      "sha256": "c540d416cf5b322242a21d9fedb225a06c5c794bb67f4eff6d404b3ac7ae458a"
+    },
+    {
+      "path": "src/main.tsx",
+      "bytes": 479,
+      "sha256": "02f2ae10a9eb94db2145be2758f2a826d372bbda53f40693c106699bc6938ff2"
+    },
+    {
+      "path": "src/membership.ts",
+      "bytes": 2520,
+      "sha256": "5e3f34e3b8ebf8fa63a358b5e2a2060fa2321f781ff443cdb3a9115da3348576"
+    },
+    {
+      "path": "src/MembershipBook.tsx",
+      "bytes": 3136,
+      "sha256": "3d75251325272996c4b2f0bb384e991b8722f77d7b289a234c4268636c8cca44"
+    },
+    {
+      "path": "src/MessageComposer.tsx",
+      "bytes": 6619,
+      "sha256": "7b1818af66f94fdd89271c9455e07046cd2c24e59b60888e341eda0dcb938b86"
+    },
+    {
+      "path": "src/MessageContent.tsx",
+      "bytes": 1462,
+      "sha256": "d69b7abc1e6ecd4255974057619dd47d792c00c85541abf1df3a96f025e694ed"
+    },
+    {
+      "path": "src/messaging.css",
+      "bytes": 8392,
+      "sha256": "370525bf5c6b2f1702c48cf7bcae472f91194b59b7f422c538439b3980b35a79"
+    },
+    {
+      "path": "src/modern.css",
+      "bytes": 12861,
+      "sha256": "78d1701a9cf0dfe0ac10cfd1e18c03730bf263a14aa007c292d8b89b3729d553"
+    },
+    {
+      "path": "src/rankings.css",
+      "bytes": 11991,
+      "sha256": "12b286acb8985f718c129821af740b9fcde47d8d515d5ff17d0244fbb3678c84"
+    },
+    {
+      "path": "src/Rankings.tsx",
+      "bytes": 5403,
+      "sha256": "d6d316459b89696589b5ede1ca8f450902e0d8070dab6a2f912281b143987b29"
+    },
+    {
+      "path": "src/select.css",
+      "bytes": 4485,
+      "sha256": "236bc324a1c0021bf5628717c30be701029d95211a1188d079ec615f26d741c2"
+    },
+    {
+      "path": "src/styles.css",
+      "bytes": 104191,
+      "sha256": "6f32dddf94e30e8bbde662e4b6cc495ded4fd4259af54d0a27ed853f16a5c30b"
+    },
+    {
+      "path": "src/Voice.tsx",
+      "bytes": 1383,
+      "sha256": "e05bb8dc9a7eff38a6c096f622fb3b81952fc77ef209cd46fc627e45c53e9446"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 468,
+      "sha256": "56b55683999ce35f13f4600db77a832dc8bc393ee7c35d2f4582a7fcb9f4ac2a"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 194,
+      "sha256": "a83af33b3144f811bfbc4a264a69925b6a8633589fb16aa2e12534e1b1c556a9"
+    }
+  ]
+}

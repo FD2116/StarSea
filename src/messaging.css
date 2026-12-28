@@ -1,0 +1,70 @@
+/* Shared text, image and voice replies. These controls only affect the local demo. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.rich-message-content { min-width: 0; }
+.rich-message-content > p { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.9; color: inherit; margin: 0; }
+.message-attachment { max-width: 340px; margin-top: 12px; }
+.message-attachment:first-child { margin-top: 0; }
+.sent-image { display: block; width: 100%; max-width: 320px; min-width: 180px; height: 174px; object-fit: cover; border-radius: 12px; border: 1px solid #d3eaf028; }
+.sent-voice { min-width: 240px; }
+.sent-voice .voice { margin-top: 9px; }
+.attachment-caption { display: flex; gap: 5px; align-items: center; color: #91afc0; font-size: 10px; line-height: 1.6; margin-top: 7px; }
+.sent-voice > .attachment-caption { margin-top: 0; font-size: 11px; }
+.attachment-caption > small { font-size: 8px; color: #7195ac; margin-left: auto; }
+.own .attachment-caption, .own .audio-note { color: #547383; }
+.own .voice { background: #314e6209; border-color: #365a7029; }
+.own .waveform > i { background: #506f8280; }.own .waveform > i.played { background: #2c536a; }
+.own .voice-duration { color: #47687c; }.own .voice-play { background: #3d61724d; color: #fff; border-color: #5c84927a; }
+
+.message-composer { flex-shrink: 0; padding: 15px 22px 17px; background: #0d1d2ab8; border-top: 1px solid #b3d1df2b; }
+.composer-write-row { display: flex; align-items: flex-end; gap: 12px; padding: 7px 8px 7px 14px; border: 1px solid #b8d7e647; border-radius: 13px; background: #b9d9e607; transition: border-color .25s, box-shadow .25s; }
+.composer-write-row:focus-within { border-color: #d3eaf080; box-shadow: 0 0 0 3px #accfe70b; }
+.composer-write-row textarea { flex: 1; width: 100%; min-width: 0; min-height: 40px; max-height: 112px; resize: none; border: 0; outline: 0; padding: 8px 0; background: none; color: #d1e3eb; font-size: 13px; line-height: 1.75; overflow-y: auto; }
+.composer-write-row textarea::placeholder { color: #7c9dae; }.composer-write-row textarea:disabled::placeholder { color: #5f7d90; }
+.composer-send.button { min-height: 39px; min-width: 85px; padding: 10px 14px; font-size: 11px; gap: 7px; border-radius: 10px; flex-shrink: 0; }
+.composer-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 9px; }
+.composer-media-actions { display: flex; align-items: center; gap: 7px; }
+.media-tool { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 6px 9px; border: 1px solid #a9cadb24; border-radius: 8px; background: #afcddd05; color: #9bb6c6; font-size: 10px; }
+.media-tool.selected { color: #d6e9ef; border-color: #bddde958; background: #b8dae515; }
+.composer-counter { font-size: 9px; color: #6c8d9f; font-variant-numeric: tabular-nums; }
+.composer-bottom-note { display: flex; align-items: flex-start; gap: 5px; color: #7897a8; font-size: 9px; line-height: 1.8; margin-top: 9px; }
+.composer-bottom-note > svg { margin-top: 3px; }
+.image-control { position: relative; }
+.attachment-menu { position: absolute; left: 0; bottom: calc(100% + 9px); z-index: 8; min-width: 184px; padding: 6px; background: #1b3041f5; border: 1px solid #bbd9e652; border-radius: 12px; box-shadow: 0 12px 36px #0005; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.attachment-menu > button { display: flex; align-items: center; gap: 9px; min-height: 40px; width: 100%; padding: 10px 12px; border: 1px solid transparent; border-radius: 7px; font-size: 11px; color: #c5dce6; text-align: left; }
+.composer-error { font-size: 11px; color: #e0b69e; margin-top: 9px; }
+.composer-attachments { display: flex; gap: 9px; margin-bottom: 12px; min-width: 0; }
+.draft-attachment { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; max-width: 340px; min-height: 72px; padding: 10px 27px 10px 10px; gap: 10px; border: 1px solid #a9cbdf30; border-radius: 10px; background: #bddbea09; }
+.draft-image > img, .draft-image > .sky-photo { width: 45px; height: 46px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+.draft-image > div:not(.sky-photo) { min-width: 0; flex: 1; }
+.draft-attachment strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 400; color: #bad1df; }
+.draft-attachment small { display: block; color: #7599ad; font-size: 8px; margin-top: 5px; }
+.draft-attachment > .icon-button { position: absolute; width: 23px; height: 23px; right: 4px; top: 4px; }
+.draft-voice-body { width: 100%; min-width: 0; }.draft-voice-body > strong { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+.draft-voice-body > strong > small { font-size: 7px; margin: 0 0 0 auto; }
+.draft-voice-body .voice { min-height: 29px; margin-top: 7px; padding: 0; border: 0; background: none; gap: 7px; }
+.draft-voice-body .voice-play { width: 23px; min-width: 23px; height: 23px; }.draft-voice-body .voice-play > svg { width: 10px; height: 10px; }
+.draft-voice-body .waveform { gap: 1px; height: 20px; }.draft-voice-body .waveform > i { max-height: 20px; max-width: 2px; }
+.draft-voice-body .voice-duration { font-size: 8px; }
+
+
+.feed-filter { display: flex; gap: 8px; }
+.feed-filter > button { display: flex; align-items: center; gap: 8px; border: 1px solid #aecede25; border-radius: 8px; color: #91acbe; }
+.feed-filter > button > span { color: #7399ac; font-size: 8px; }
+.feed-filter > button.active { color: #d4e6ee; background: #c3dfed10; border-color: #c5e0ee40; }
+.inbox-empty { padding: 45px 20px; text-align: center; color: #86a6b9; }.inbox-empty h3 { font-size: 16px; margin-top: 17px; }.inbox-empty p { font-size: 12px; margin-top: 10px; }
+.studio-tabs { display: none; }
+
+@media(max-width: 760px) {
+  .studio-tabs { display: flex; }
+  .mobile-publish-entry { display: inline-flex; padding: 10px 13px; min-height: 37px; font-size: 10px; gap: 6px; }
+  .message-composer { padding: 13px 19px 15px; }.composer-write-row textarea { font-size: 13px; }.composer-send.button { min-width: 75px; font-size: 10px; padding: 10px 12px; }
+}
+@media(max-width: 550px) {
+  .mobile-publish-entry { padding: 9px 10px; font-size: 9px; gap: 5px; min-height: 36px; border-radius: 9px; }
+  .message-composer { padding: 12px 14px 14px; }.composer-write-row { padding: 6px 7px 6px 11px; gap: 8px; border-radius: 11px; }.composer-write-row textarea { font-size: 12px; min-height: 36px; line-height: 1.7; }.composer-send.button { min-width: 68px; min-height: 36px; padding: 9px 10px; font-size: 10px; gap: 5px; }.composer-send > svg { width: 14px; }
+  .composer-toolbar { margin-top: 8px; gap: 8px; }.composer-media-actions { gap: 5px; }.media-tool { padding: 6px 8px; font-size: 9px; gap: 5px; min-height: 31px; }.media-tool > svg { width: 14px; }.composer-counter { font-size: 8px; }.composer-bottom-note { margin-top: 8px; font-size: 8px; line-height: 1.8; }
+  .composer-attachments { gap: 7px; margin-bottom: 10px; }.draft-attachment { min-height: 65px; padding: 9px 21px 9px 9px; gap: 7px; }.draft-image > img, .draft-image > .sky-photo { width: 35px; height: 38px; }.draft-attachment strong { font-size: 8px; }.draft-attachment small { font-size: 7px; }.draft-attachment > .icon-button { width: 19px; height: 19px; right: 2px; top: 2px; }.draft-voice-body > strong { font-size: 8px; gap: 4px; }.draft-voice-body > strong > small { display: none; }.draft-voice-body .voice { margin-top: 6px; gap: 5px; }.draft-voice-body .voice-play { width: 20px; min-width: 20px; height: 20px; }.draft-voice-body .voice-duration { font-size: 7px; }.draft-voice-body .waveform { gap: 1px; }.draft-voice-body .waveform > i { min-width: .5px; }
+  .sent-image { width: 100%; min-width: 0; height: 150px; }.sent-voice { min-width: 0; width: 245px; max-width: 100%; }.sent-voice .voice { padding: 12px; gap: 8px; }.attachment-caption { font-size: 9px; }.sent-voice > .attachment-caption { font-size: 10px; }
+  .chat-composer.message-composer { padding-left: 13px; padding-right: 13px; }
+}
+@media(max-width: 390px) { .composer-send.button { min-width: 63px; }.emoji-tool > span { display: none; }.composer-bottom-note { font-size: 7px; }.sent-voice { width: 215px; } }

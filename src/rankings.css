@@ -1,0 +1,80 @@
+.rankings-page { max-width: 1160px; margin: 0 auto; color: #e6edf0; }
+.rankings-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 8px 0 33px; }
+.rankings-intro-icon { display: inline-flex; color: #b9d1d6; margin-bottom: 15px; }
+.rankings-heading h1 { font-size: clamp(34px, 4vw, 48px); line-height: 1.3; font-weight: 500; letter-spacing: -.055em; }
+.rankings-heading p { color: #afc1cc; font-size: 16px; line-height: 1.85; margin-top: 16px; }
+.ranking-mobile-break { display: none; }
+.ranking-period { display: flex; flex-shrink: 0; gap: 4px; padding: 5px; border-radius: 13px; border: 1px solid #c7dbe429; background: #122330d9; }
+.ranking-period > button { min-height: 44px; padding: 11px 19px; border-radius: 9px; font-size: 14px; color: #aebfca; }
+.ranking-period > button.active { color: #edf3f5; background: #304452; box-shadow: 0 2px 7px #00000020; }
+.ranking-period > button:not(.active):hover { color: #e4eef3; background: #b9d3df09; }
+.rankings-meta { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 0 18px; color: #a7bdca; font-size: 13px; }
+.rankings-meta > p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: #c4d1d9; }
+.rankings-meta > p > span:last-child { color: #94acbd; margin-left: 8px; }
+.ranking-sample-dot { width: 5px; height: 5px; border-radius: 50%; background: #aac8bc; }
+.rankings-meta > span { white-space: nowrap; color: #95adbc; }
+.ranking-board { border: 1px solid #bdd5e12c; border-radius: 21px; background: #152633e8; box-shadow: 0 15px 45px #00000010; overflow: hidden; }
+.ranking-column-labels { display: grid; grid-template-columns: 80px minmax(0, 1fr) 120px; align-items: center; gap: 20px; padding: 19px 30px; border-bottom: 1px solid #c0d6e11c; color: #a9bfcc; font-size: 12px; }
+.ranking-column-labels > span:last-child { text-align: right; }
+.ranking-list { list-style: none; margin: 0; padding: 0; }
+.ranking-entry { position: relative; display: grid; grid-template-columns: 80px minmax(0, 1fr) 120px; align-items: center; gap: 20px; padding: 28px 30px; border-top: 1px solid #bed7e11c; min-width: 0; }
+.ranking-entry:first-child { border-top: 0; }
+.ranking-place { display: flex; flex-direction: column; gap: 10px; font-size: 33px; font-weight: 300; line-height: 1; color: #a0b7c5; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ranking-place > span { font-size: 11px; font-weight: 400; color: #bfa98a; letter-spacing: 0; white-space: nowrap; }
+.ranking-artist { display: flex; align-items: center; gap: 24px; min-width: 0; text-align: left; border-radius: 12px; }
+.portrait.ranking-portrait { display: block; width: 90px; height: 108px; background-position: var(--portrait-x) 26%; flex-shrink: 0; border-radius: 11px; border: 1px solid #e3eef229; filter: none; }
+.ranking-identity { display: block; min-width: 0; padding: 4px 0; }
+.ranking-artist-name { display: flex; align-items: center; gap: 10px; color: #e3edf2; font-size: 25px; line-height: 1.5; font-weight: 500; letter-spacing: -.03em; }
+.ranking-artist-name > small { color: #a3bac9; font-size: 16px; font-weight: 400; margin-left: 2px; letter-spacing: 0; }
+.ranking-artist-name > svg { margin-left: 4px; color: #7f9db1; transition: transform .2s, color .2s; }
+.ranking-artist:hover .ranking-artist-name > svg { transform: translateX(3px); color: #c4dce5; }
+.ranking-artist-title { display: block; max-width: 470px; font-size: 14px; line-height: 1.85; color: #a8bdcb; margin-top: 7px; overflow-wrap: anywhere; }
+.ranking-tags { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 12px; }
+.ranking-tags > span { color: #a1bdcb; font-size: 12px; line-height: 1.7; }
+.ranking-score { justify-self: end; text-align: right; display: flex; align-items: flex-end; flex-direction: column; }
+.ranking-score > strong { font-size: 29px; line-height: 1.2; color: #d4e2e9; font-weight: 400; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ranking-movement { display: inline-flex; gap: 3px; align-items: center; font-size: 12px; margin-top: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ranking-movement.up { color: #afd4c2; }.ranking-movement.down { color: #b9afb0; }.ranking-movement.steady { color: #a1b6c3; }
+.ranking-score-caption { display: none; margin-top: 17px; font-size: 11px; color: #8aa8bb; }
+.ranking-leader { min-height: 300px; background: #c2d9df04; }
+.ranking-leader::before { content: ''; position: absolute; left: 0; top: 29px; bottom: 29px; width: 3px; background: #bca17d; border-radius: 0 2px 2px 0; }
+.ranking-leader .ranking-place { color: #dfc29d; font-size: 47px; }
+.ranking-leader .portrait.ranking-portrait { width: 174px; height: 236px; border-radius: 14px; }
+.ranking-leader .ranking-artist { gap: 29px; }
+.ranking-leader .ranking-artist-name { font-size: 34px; }
+.ranking-leader .ranking-artist-name > svg { display: none; }
+.ranking-leader .ranking-artist-title { font-size: 16px; margin-top: 11px; }
+.ranking-leader .ranking-score > strong { color: #e7d6be; font-size: 42px; }
+.ranking-leader .ranking-score-caption { display: block; }
+.ranking-profile-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 23px; color: #d8e5e9; font-size: 13px; }
+.ranking-profile-link > svg { color: #abc4d0; }
+.rankings-footnote { display: flex; justify-content: space-between; align-items: flex-start; gap: 28px; margin-top: 22px; }
+.ranking-method { max-width: 710px; min-width: 0; color: #9fb7c7; }
+.ranking-method summary { display: flex; align-items: center; gap: 7px; width: fit-content; min-height: 36px; color: #b1c6d1; font-size: 13px; cursor: pointer; list-style: none; border-radius: 6px; }
+.ranking-method summary::-webkit-details-marker { display: none; }
+.ranking-method[open] summary { color: #d6e3e8; }
+.ranking-method p { font-size: 13px; line-height: 1.9; color: #a5bdcb; margin-top: 11px; }
+.ranking-method p:last-child { margin-top: 8px; }
+.ranking-discover-link { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #bdcfd8; min-height: 36px; white-space: nowrap; border-radius: 6px; }
+.ranking-discover-link:hover { color: #e3edf2; }
+.ranking-period button:active, .ranking-artist:active { transform: translateY(1px); }
+@media(max-width: 1100px) {
+  .ranking-column-labels, .ranking-entry { grid-template-columns: 62px minmax(0, 1fr) 95px; gap: 17px; padding-left: 25px; padding-right: 25px; }
+  .ranking-leader .portrait.ranking-portrait { width: 145px; height: 212px; }.ranking-leader .ranking-artist { gap: 23px; }.ranking-leader .ranking-artist-name { font-size: 29px; }.ranking-leader .ranking-artist-title { font-size: 15px; }.ranking-artist-name { font-size: 23px; }.ranking-artist-name > small { font-size: 15px; }
+}
+@media(max-width: 850px) {
+  .rankings-heading { gap: 24px; }.rankings-heading p { font-size: 15px; max-width: 350px; }.ranking-period > button { padding-left: 15px; padding-right: 15px; }
+  .ranking-column-labels, .ranking-entry { grid-template-columns: 42px minmax(0, 1fr) 76px; gap: 16px; padding-left: 22px; padding-right: 22px; }.ranking-entry { padding-top: 25px; padding-bottom: 25px; }.ranking-leader { min-height: 260px; }.ranking-leader .portrait.ranking-portrait { width: 114px; height: 180px; }.ranking-leader .ranking-artist { gap: 20px; }.ranking-leader .ranking-artist-name { font-size: 25px; flex-wrap: wrap; gap: 4px 9px; }.ranking-leader .ranking-artist-name > small { font-size: 14px; }.ranking-leader .ranking-artist-title { font-size: 14px; }.ranking-leader .ranking-score > strong { font-size: 34px; }.ranking-leader .ranking-place { font-size: 38px; }.ranking-place > span { font-size: 10px; }.ranking-profile-link { font-size: 12px; margin-top: 17px; }.ranking-artist { gap: 18px; }.portrait.ranking-portrait { width: 72px; height: 89px; }.ranking-artist-name { font-size: 21px; }.ranking-artist-name > small { font-size: 14px; }.ranking-artist-title { font-size: 13px; }.ranking-tags { gap: 11px; }.ranking-tags > span { font-size: 11px; }.ranking-score > strong { font-size: 26px; }.ranking-score-caption { font-size: 10px; }.rankings-footnote { display: block; }.ranking-discover-link { margin-top: 16px; }
+}
+@media(max-width: 600px) {
+  .rankings-heading { display: block; padding-top: 0; padding-bottom: 24px; }.rankings-intro-icon { margin-bottom: 12px; }.rankings-heading h1 { font-size: 35px; }.rankings-heading p { font-size: 15px; line-height: 1.9; margin-top: 13px; }.ranking-mobile-break { display: initial; }.ranking-period { width: fit-content; margin-top: 24px; }.ranking-period > button { font-size: 14px; min-height: 43px; padding-left: 20px; padding-right: 20px; }
+  .rankings-meta { gap: 10px; padding-bottom: 15px; font-size: 12px; }.rankings-meta > p { font-size: 12px; gap: 7px; }.rankings-meta > p > span:last-child { display: none; }
+  .ranking-board { border-radius: 17px; }.ranking-column-labels { grid-template-columns: 31px minmax(0, 1fr) 66px; gap: 12px; padding: 16px 16px; font-size: 11px; }
+  .ranking-entry { grid-template-columns: 31px minmax(0, 1fr) 60px; column-gap: 12px; row-gap: 14px; padding: 22px 16px; align-items: start; }.ranking-place { font-size: 26px; margin-top: 11px; }.ranking-place > span { display: none; }.ranking-artist { gap: 12px; align-items: flex-start; }.portrait.ranking-portrait { width: 57px; height: 72px; border-radius: 9px; }.ranking-identity { padding: 0; }.ranking-artist-name { font-size: 20px; gap: 0; display: block; line-height: 1.45; }.ranking-artist-name > small { display: block; margin-left: 0; font-size: 12px; margin-top: 3px; }.ranking-artist-name > svg { display: none; }.ranking-artist-title { font-size: 13px; margin-top: 13px; line-height: 1.8; }.ranking-tags { display: none; }.ranking-score { padding-top: 5px; }.ranking-score > strong { font-size: 25px; }.ranking-movement { font-size: 11px; margin-top: 10px; gap: 1px; }.ranking-movement > svg { width: 14px; }.ranking-score-caption { display: none !important; }
+  .ranking-leader { min-height: 0; align-items: start; }.ranking-leader::before { top: 22px; bottom: 22px; }.ranking-leader .ranking-place { font-size: 31px; margin-top: 0; }.ranking-leader .ranking-artist { display: flex; flex-direction: column; gap: 15px; }.ranking-leader .portrait.ranking-portrait { width: 100%; height: auto; aspect-ratio: 1.1; min-height: 130px; border-radius: 11px; }.ranking-leader .ranking-identity { width: 100%; }.ranking-leader .ranking-artist-name { font-size: 25px; }.ranking-leader .ranking-artist-name > small { font-size: 14px; margin-top: 2px; }.ranking-leader .ranking-artist-title { font-size: 14px; line-height: 1.9; margin-top: 12px; }.ranking-leader .ranking-profile-link { margin-top: 17px; font-size: 12px; }.ranking-leader .ranking-score { padding-top: 4px; }.ranking-leader .ranking-score > strong { font-size: 28px; }
+  .rankings-footnote { margin-top: 19px; }.ranking-method summary { font-size: 13px; }.ranking-method p { font-size: 12px; }.ranking-discover-link { font-size: 12px; }
+}
+@media(max-width: 360px) {
+  .ranking-column-labels, .ranking-entry { grid-template-columns: 25px minmax(0, 1fr) 52px; gap: 10px; padding-left: 13px; padding-right: 13px; }.ranking-artist { gap: 10px; flex-direction: column; }.portrait.ranking-portrait { width: 54px; height: 66px; }.ranking-artist-name { font-size: 19px; }.ranking-artist-title { font-size: 12px; margin-top: 10px; }.ranking-place { font-size: 23px; }.ranking-score > strong { font-size: 23px; }.ranking-leader .ranking-place { font-size: 28px; }.ranking-leader .ranking-score > strong { font-size: 26px; }.ranking-leader .ranking-artist-name { font-size: 23px; }.ranking-leader .ranking-artist-title { font-size: 13px; }.ranking-leader .portrait.ranking-portrait { min-height: 110px; }.ranking-movement { font-size: 10px; }
+}
+@media(prefers-reduced-motion: reduce) { .ranking-artist-name > svg, .ranking-period > button, .ranking-artist { transition: none; transform: none !important; } }

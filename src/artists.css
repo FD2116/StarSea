@@ -1,0 +1,232 @@
+/* Equal-sized artist stages, with independently choreographed portrait and identity. */
+.creator-grid, .creator-grid[data-count='3'] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+.creator-card {
+  --artist-active: 0;
+  --artist-accent: 194, 205, 230;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+}
+.creator-card[data-artist='mio'] { --artist-accent: 207, 193, 235; }
+.creator-card[data-artist='nagi'] { --artist-accent: 167, 211, 191; }
+.creator-card[data-artist='yuzu'] { --artist-accent: 232, 190, 146; }
+.creator-card:is(:hover, :focus-visible) { --artist-active: 1; }
+.creator-edition {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 3px 16px;
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 1.6px;
+  color: #7e96a4;
+}
+.creator-edition > span:first-child { color: #b9cbd5; font-size: 10px; letter-spacing: 1px; }
+.artist-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 388px;
+  overflow: visible;
+}
+.artist-backplate {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(39px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 42px), calc(100% - 36px) 100%, 0 100%, 0 39px);
+  background: linear-gradient(140deg, rgba(var(--artist-accent), .045), transparent 52%), #adc6d105;
+}
+.artist-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #bacfdf26;
+  stroke-width: 1;
+  pointer-events: none;
+}
+.artist-frame path { vector-effect: non-scaling-stroke; }
+.artist-frame .frame-accent {
+  stroke: rgba(var(--artist-accent), calc(.38 + var(--artist-active) * .3));
+  transition: stroke .95s ease;
+}
+.artist-frame .frame-detail { stroke: rgba(var(--artist-accent), .25); }
+.creator-card .creator-card-art {
+  position: absolute;
+  top: 18px;
+  right: 17px;
+  width: 84%;
+  height: 321px;
+  border: 0;
+  border-radius: 20px;
+  clip-path: none;
+  background: linear-gradient(140deg, #eef7ff7d, rgba(var(--artist-accent), .32) 40%, #d0e7ef29 72%, rgba(var(--artist-accent), .66));
+  transform: translate3d(calc(var(--artist-active) * 16px), calc(var(--artist-active) * -18px), 0);
+  transition: transform 1.05s cubic-bezier(.22,.61,.36,1);
+}
+.creator-card .creator-card-art > .portrait {
+  position: absolute;
+  inset: 1px;
+  border-radius: 19px;
+  clip-path: none;
+  background-position: var(--portrait-x) 27%;
+  filter: grayscale(calc(1 - var(--artist-active))) saturate(1) contrast(1);
+  transform: scale(1.015);
+  transition: filter 1.05s cubic-bezier(.22,.61,.36,1);
+}
+.creator-card .creator-card-art:after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 19px;
+  background: linear-gradient(180deg, #0b1b2a08, transparent 45%, #091c2c30);
+  pointer-events: none;
+}
+.creator-card:hover .creator-card-art > .portrait { filter: grayscale(calc(1 - var(--artist-active))) saturate(1) contrast(1); transform: scale(1.015); }
+.creator-card .portrait-label {
+  left: 13px;
+  top: 13px;
+  z-index: 1;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border-color: #f0f8fc33;
+  background: #152a3947;
+  font-size: 8px;
+}
+.artist-identity {
+  position: absolute;
+  z-index: 3;
+  left: 15px;
+  bottom: 14px;
+  width: 78%;
+  height: 116px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  clip-path: polygon(0 0, calc(100% - 17px) 0, 100% 17px, 100% 100%, 17px 100%, 0 calc(100% - 17px));
+  background: linear-gradient(125deg, rgba(var(--artist-accent), .58), #d6e6ef3d 40%, #c7deed24 72%, rgba(var(--artist-accent), .4));
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  transform: translate3d(calc(var(--artist-active) * -12px), calc(var(--artist-active) * -14px), 0);
+  transition: transform 1.15s cubic-bezier(.22,.61,.36,1);
+}
+.artist-identity:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  background: linear-gradient(125deg, rgba(var(--artist-accent), .09), #1c334122 55%), #112331d6;
+}
+.artist-logo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 53px;
+  height: 59px;
+  color: rgb(var(--artist-accent));
+}
+.artist-monogram { width: 100%; height: 100%; }
+.artist-wordmark { min-width: 0; }
+.artist-wordmark > span {
+  display: block;
+  margin-bottom: 6px;
+  color: rgba(var(--artist-accent), .7);
+  font-size: 6px;
+  letter-spacing: 1.6px;
+}
+.artist-wordmark h3 { font-size: 26px; line-height: 1.4; font-weight: 500; color: #f0f3f0; letter-spacing: -.7px; white-space: nowrap; }
+.artist-wordmark small { display: block; margin-top: 5px; font-size: 11px; font-weight: 300; line-height: 1.3; color: #a4bdca; letter-spacing: 3px; text-transform: uppercase; }
+.creator-card-body { width: 100%; padding: 20px 3px 0; }
+.creator-card-body > p { margin-top: 0; min-height: 0; font-size: 12px; color: #9cb1be; }
+.creator-card-body .tag-row { margin-top: 14px; gap: 6px; }
+.creator-card-body .tag-row > span { border-color: #aecbdd21; color: #8fa7b6; }
+.creator-card-bottom { margin-top: 17px; padding-top: 15px; }
+.creator-grid[data-count='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 860px; }
+.creator-grid[data-count='1'] { grid-template-columns: minmax(0, 1fr); max-width: 414px; }
+.creator-card:focus-visible { outline-color: #d5e9f0; outline-offset: 10px; border-radius: 4px; }
+
+/* Information and featured views remain in color, including before hover. */
+.hero-portrait, .profile-portrait { filter: grayscale(0) saturate(1) contrast(1); }
+.hero-dossier:is(:hover, :focus-visible) .hero-portrait,
+.profile-hero:is(:hover, :focus-visible) .profile-portrait { filter: grayscale(0) saturate(1) contrast(1); }
+
+@media(max-width: 1150px) and (min-width: 1061px) {
+  .creator-grid, .creator-grid[data-count='3'] { gap: 25px; }
+  .artist-stage { height: 350px; }
+  .creator-card .creator-card-art { height: 286px; right: 17px; }
+  .artist-identity { left: 13px; bottom: 12px; padding: 18px 16px; gap: 11px; height: 108px; }
+  .artist-logo { width: 44px; height: 50px; }
+  .artist-wordmark h3 { font-size: 22px; }
+  .artist-wordmark small { font-size: 10px; }
+  .artist-wordmark > span { font-size: 5px; letter-spacing: 1.2px; }
+  .creator-edition { font-size: 6px; letter-spacing: 1.1px; }
+}
+@media(max-width: 1060px) and (min-width: 661px) {
+  .creator-grid, .creator-grid[data-count='3'], .creator-grid[data-count='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 28px; max-width: none; }
+  .creator-grid[data-count='1'] { max-width: 440px; }
+  .artist-stage { height: 390px; }
+  .creator-card .creator-card-art { height: 323px; }
+  .artist-identity { gap: 15px; }
+  .artist-wordmark h3 { font-size: 25px; }
+  .creator-card-body > p { font-size: 12px; }
+}
+@media(max-width: 760px) and (min-width: 661px) {
+  .creator-grid, .creator-grid[data-count='3'] { gap: 33px 24px; }
+  .artist-stage { height: 350px; }
+  .creator-card .creator-card-art { height: 286px; right: 17px; }
+  .artist-identity { height: 108px; padding: 18px 16px; gap: 11px; left: 13px; bottom: 12px; }
+  .artist-logo { width: 44px; height: 51px; }
+  .artist-wordmark h3 { font-size: 22px; }
+  .artist-wordmark > span { font-size: 5px; letter-spacing: 1.1px; }
+  .creator-edition { font-size: 6px; letter-spacing: 1.1px; }
+}
+@media(max-width: 660px) {
+  .creator-grid, .creator-grid[data-count='3'], .creator-grid[data-count='2'], .creator-grid[data-count='1'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 42px;
+    max-width: 490px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .artist-stage { height: 390px; }
+  .creator-card .creator-card-art { height: 322px; right: 17px; width: 84%; }
+  .artist-identity { left: 14px; bottom: 14px; height: 115px; width: 78%; padding: 19px 20px; gap: 15px; }
+  .artist-logo { width: 52px; height: 57px; }
+  .artist-wordmark h3 { font-size: 26px; }
+  .artist-wordmark > span { font-size: 6px; }
+  .creator-edition { font-size: 7px; padding-bottom: 14px; }
+  .creator-card-body { padding-top: 19px; }
+  .creator-card-body > p { font-size: 13px; }
+  .creator-card-bottom > span { font-size: 11px; }
+  .creator-card-bottom strong { font-size: 14px; }
+}
+@media(max-width: 390px) {
+  .artist-stage { height: 365px; }
+  .creator-card .creator-card-art { height: 299px; right: 17px; }
+  .artist-identity { width: 78%; height: 108px; left: 13px; bottom: 13px; padding: 18px 16px; gap: 12px; }
+  .artist-logo { width: 46px; height: 53px; }
+  .artist-wordmark h3 { font-size: 23px; }
+  .artist-wordmark small { font-size: 10px; }
+  .artist-wordmark > span { font-size: 5px; letter-spacing: 1.2px; }
+}
+@media(hover: none) and (pointer: coarse) {
+  .creator-card:hover { --artist-active: 0; }
+  .creator-card:is([data-in-view='true'], :focus-visible, :active) { --artist-active: 1; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .creator-card .creator-card-art, .artist-identity { transform: none; }
+}
