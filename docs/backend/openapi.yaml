@@ -1,0 +1,437 @@
+openapi: 3.1.1
+info:
+  title: StarSea 第一階段 API 提案
+  version: 0.1.0
+  description: |
+    僅供評審，目前尚未部署。各入口以同源代理提供 /v1。
+    契約從身份服務完成登入後開始。登入交換與支付商回呼使用各供應商的獨立契約。
+    私人回應均為 no-store。訂單與訊息重試使用同一個 Idempotency-Key。
+    所有寫入另驗證來源與 CSRF token，身份、角色、實收金額及可見範圍由後端判斷。
+servers:
+  - url: /v1
+security:
+  - session: []
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: 取得當前帳戶、可用入口、藝人授權與本次寫入用的 CSRF token
+      responses:
+        '200':
+          description: 入口僅供導覽，實際請求另行驗權
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, entries, creatorGrants, csrfToken]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+                  entries:
+                    type: array
+                    uniqueItems: true
+                    items: { type: string, enum: [fan, creator, admin] }
+                  creatorGrants:
+                    type: array
+                    items:
+                      type: object
+                      required: [creatorId, permissions]
+                      properties:
+                        creatorId: { $ref: '#/components/schemas/Id' }
+                        permissions:
+                          type: array
+                          uniqueItems: true
+                          items: { type: string }
+                  csrfToken: { type: string, minLength: 1 }
+        default: { $ref: '#/components/responses/Problem' }
+  /creators:
+    get:
+      operationId: listCreators
+      summary: 探索已公開的創作者
+      security: []
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
+        - { in: query, name: dimension, schema: { type: string, enum: [content, mood, format] } }
+        - { in: query, name: tag, description: 有值時要同時指定 dimension, schema: { type: string, maxLength: 60 } }
+        - { in: query, name: sort, schema: { type: string, enum: [featured, newest], default: featured } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: 僅含核准的公開欄位
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Creator' }
+                  total: { type: integer, minimum: 0, description: 同條件公開藝人總數，不受當頁筆數限制 }
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
+        default: { $ref: '#/components/responses/Problem' }
+  /creators/{creatorId}:
+    parameters:
+      - $ref: '#/components/parameters/CreatorId'
+    get:
+      operationId: getCreator
+      summary: 查看公開藝人及在售版本
+      security: []
+      responses:
+        '200':
+          description: 所有方案以當下在售版本為準
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [creator, intro, plans, termsVersion]
+                properties:
+                  creator: { $ref: '#/components/schemas/Creator' }
+                  intro: { type: string }
+                  termsVersion: { type: string, minLength: 1 }
+                  plans:
+                    type: array
+                    items: { $ref: '#/components/schemas/PlanVersion' }
+        default: { $ref: '#/components/responses/Problem' }
+  /orders:
+    post:
+      operationId: createOrder
+      summary: 本人依已確認的方案版本建立首購訂單
+      description: |
+        金額、幣別與粉絲由伺服器決定。授權前不開通會員。
+        同一個鍵重送相同內容回同一張訂單，變更內容或方案版本失效則回 409。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [creatorId, planVersionId, acceptedTermsVersion]
+              properties:
+                creatorId: { $ref: '#/components/schemas/Id' }
+                planVersionId: { $ref: '#/components/schemas/Id' }
+                acceptedTermsVersion: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '201': { $ref: '#/components/responses/Order' }
+        '409': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /orders/{orderId}:
+    get:
+      operationId: getOwnOrder
+      summary: 回站後查詢本人訂單，付款狀態與能否使用會員服務分開
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200': { $ref: '#/components/responses/Order' }
+        '404': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /me/memberships/{creatorId}:
+    parameters:
+      - $ref: '#/components/parameters/CreatorId'
+    get:
+      operationId: getOwnMembership
+      summary: 取得當前帳務權益、續訂與聊天室准入結果
+      responses:
+        '200':
+          description: 本人未訂閱時仍回傳 inactive，不包含其他人的資料
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [creatorId, coverage, canChat, renewalState, availableActions, asOf]
+                properties:
+                  creatorId: { $ref: '#/components/schemas/Id' }
+                  coverage: { type: string, enum: [active, inactive] }
+                  canChat: { type: boolean }
+                  renewalState: { type: string, enum: [none, 'on', stopping, 'off', reauthorization_required] }
+                  currentPlan: { $ref: '#/components/schemas/PlanVersion' }
+                  effectiveEnd: { type: string, format: date-time }
+                  nextChargeAt: { type: string, format: date-time }
+                  nextAmountTwd: { type: integer, minimum: 1 }
+                  availableActions:
+                    type: array
+                    uniqueItems: true
+                    items: { type: string, enum: [subscribe, cancel_renewal, resume, reauthorize, change_plan] }
+                  asOf: { type: string, format: date-time }
+                allOf:
+                  - if:
+                      properties: { coverage: { const: active } }
+                    then:
+                      required: [currentPlan, effectiveEnd]
+                  - if:
+                      properties: { coverage: { const: inactive } }
+                    then:
+                      properties: { canChat: { const: false } }
+        default: { $ref: '#/components/responses/Problem' }
+  /creators/{creatorId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/CreatorId'
+    get:
+      operationId: getFanMessages
+      summary: 只讀取本人留言與有權閱讀的全員廣播
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/MessagePage' }
+        '403': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createFanNote
+      summary: 以當前會員身份送出私人留言
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Csrf'
+      requestBody: { $ref: '#/components/requestBodies/Text' }
+      responses:
+        '201': { $ref: '#/components/responses/Message' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /studio/{creatorId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/CreatorId'
+    get:
+      operationId: getStudioMessages
+      summary: 限該藝人 inbox.read 權限，先限制範圍及遮蔽再做搜尋
+      parameters:
+        - { in: query, name: kind, schema: { type: string, enum: [all, fan_note], default: all } }
+        - { in: query, name: q, schema: { type: string, maxLength: 100 } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/MessagePage' }
+        default: { $ref: '#/components/responses/Problem' }
+  /studio/{creatorId}/broadcasts:
+    parameters:
+      - $ref: '#/components/parameters/CreatorId'
+    post:
+      operationId: createBroadcast
+      summary: 限該藝人 broadcast.send 權限，只能傳給所有合格會員
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Csrf'
+      requestBody: { $ref: '#/components/requestBodies/Text' }
+      responses:
+        '201': { $ref: '#/components/responses/Message' }
+        default: { $ref: '#/components/responses/Problem' }
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      summary: 管理入口 MFA 及平台 analytics.read，金額另需 finance.read
+      description: |
+        from 含、to 不含。以 to 這個瞬間計存量。from 必須早於 to。
+        首版按台北日界，區間最多 31 日。to 不得晚於可用的完整資料切點。
+        試行先支援平台總覽，單一藝人及各方案篩選另擴充。
+      parameters:
+        - { in: query, name: from, required: true, schema: { type: string, format: date-time } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: 各項數字採相同的資料快照。缺少財務權限時省略 finance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Overview' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-starsea
+      description: 每個入口使用獨立的伺服器 session，管理端另驗證 MFA
+  parameters:
+    CreatorId:
+      name: creatorId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Id' }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string, minLength: 1 }
+    Cursor:
+      name: cursor
+      in: query
+      description: 上一頁發出的不透明游標，只適用於相同查詢與授權範圍
+      schema: { type: string, minLength: 1, maxLength: 2048 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 30 }
+  requestBodies:
+    Text:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [text]
+            additionalProperties: false
+            properties:
+              text:
+                type: string
+                minLength: 1
+                maxLength: 500
+                pattern: '\S'
+                description: 首版只收文字。正規化驗證另檢查 500 個 UTF-16 單元上限
+  responses:
+    Order:
+      description: 本人訂單及伺服器核定的費用快照
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id, creatorId, planVersionId, amountTwd, currency, status, createdAt]
+            properties:
+              id: { $ref: '#/components/schemas/Id' }
+              creatorId: { $ref: '#/components/schemas/Id' }
+              planVersionId: { $ref: '#/components/schemas/Id' }
+              amountTwd: { type: integer, minimum: 1 }
+              currency: { type: string, const: TWD }
+              status: { type: string, enum: [pending, paid, failed, cancelled, partially_refunded, refunded] }
+              createdAt: { type: string, format: date-time }
+              checkoutPath:
+                type: string
+                pattern: '^/v1/'
+                description: 需進行付款時提供的同源結帳入口，經後端覆核再導至支付商
+    Message:
+      description: 伺服器已保存，尚未代表通知送達
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Message' }
+    MessagePage:
+      description: 依 createdAt 及 id 由新到舊查詢，僅包含可讀訊息
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items, nextCursor]
+            properties:
+              items:
+                type: array
+                items: { $ref: '#/components/schemas/Message' }
+              nextCursor: { $ref: '#/components/schemas/NextCursor' }
+    Problem:
+      description: 依 HTTP 狀態及 code 處理，不回傳其他會員資訊
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [title, status, code, requestId]
+            properties:
+              title: { type: string }
+              status: { type: integer, minimum: 400, maximum: 599 }
+              code: { type: string, examples: [PLAN_CHANGED, TERM_BLOCKED, ACCESS_DENIED] }
+              requestId: { type: string }
+  schemas:
+    Id: { type: string, format: uuid }
+    NextCursor:
+      type: [string, 'null']
+      description: 無下一頁時為 null
+    Count: { type: integer, minimum: 0 }
+    Labels:
+      type: array
+      uniqueItems: true
+      items: { type: string }
+    Creator:
+      type: object
+      required: [id, slug, name, nameEn, title, portraitUrl, tags, content, mood, format, joinedOn, memberCount, startingPriceTwd]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        slug: { type: string }
+        name: { type: string }
+        nameEn: { type: string }
+        title: { type: string }
+        portraitUrl: { type: string, format: uri-reference }
+        logoUrl: { type: string, format: uri-reference, description: 省略時使用共用標誌 }
+        tags: { $ref: '#/components/schemas/Labels' }
+        content: { $ref: '#/components/schemas/Labels' }
+        mood: { $ref: '#/components/schemas/Labels' }
+        format: { $ref: '#/components/schemas/Labels' }
+        joinedOn: { type: string, format: date }
+        memberCount: { $ref: '#/components/schemas/Count' }
+        startingPriceTwd:
+          type: [integer, 'null']
+          minimum: 1
+          description: 無在售方案為 null
+    PlanVersion:
+      type: object
+      required: [id, planId, name, amountTwd, currency, description, benefits]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        planId: { $ref: '#/components/schemas/Id' }
+        name: { type: string, minLength: 1 }
+        amountTwd: { type: integer, minimum: 1, maximum: 99999 }
+        currency: { type: string, const: TWD }
+        description: { type: string, minLength: 1 }
+        benefits:
+          type: array
+          minItems: 1
+          items: { type: string, minLength: 1 }
+    Message:
+      type: object
+      additionalProperties: false
+      required: [id, creatorId, kind, createdAt, hidden]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        creatorId: { $ref: '#/components/schemas/Id' }
+        kind: { type: string, enum: [fan_note, broadcast] }
+        createdAt: { type: string, format: date-time }
+        hidden: { type: boolean }
+        displayName: { type: string }
+        text: { type: string }
+      if:
+        properties: { hidden: { const: true } }
+      then:
+        properties: { text: false, displayName: false }
+      else:
+        required: [text, displayName]
+    Overview:
+      type: object
+      required: [from, to, dataThrough, timeZone, activeCreators, activeSubscriptions, uniquePayingFans, nonRenewing, openReports]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        dataThrough: { type: string, format: date-time }
+        timeZone: { type: string, const: Asia/Taipei }
+        activeCreators: { $ref: '#/components/schemas/Count' }
+        activeSubscriptions: { $ref: '#/components/schemas/Count' }
+        uniquePayingFans: { $ref: '#/components/schemas/Count' }
+        nonRenewing: { $ref: '#/components/schemas/Count' }
+        openReports: { $ref: '#/components/schemas/Count' }
+        finance:
+          type: object
+          required: [currency, confirmedCount, grossTwd, refundsTwd, netTwd]
+          properties:
+            currency: { type: string, const: TWD }
+            confirmedCount: { $ref: '#/components/schemas/Count' }
+            grossTwd: { type: integer, minimum: 0 }
+            refundsTwd: { type: integer, minimum: 0 }
+            netTwd: { type: integer, description: 跨月退款可使結果為負 }
+      examples:
+        - from: '2026-04-01T00:00:00+08:00'
+          to: '2026-05-01T00:00:00+08:00'
+          dataThrough: '2026-05-01T00:00:00+08:00'
+          timeZone: Asia/Taipei
+          activeCreators: 3
+          activeSubscriptions: 2
+          uniquePayingFans: 1
+          nonRenewing: 1
+          openReports: 0
+          finance: { currency: TWD, confirmedCount: 4, grossTwd: 750, refundsTwd: 240, netTwd: 510 }
