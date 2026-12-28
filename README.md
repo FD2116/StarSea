@@ -100,7 +100,7 @@ npm run test:smoke
 
 | Roadmap 階段 | 目前定位 |
 | --- | --- |
-| Phase 0 基礎與治理 | 已準備倉庫交付包與版本流程文件；團隊資產、環境、遠端流程與 CI/CD 待落實 |
+| Phase 0 基礎與治理 | 已完成首版 GitHub 提交並備妥流程文件；團隊資產、環境、PR／分支治理與 CI/CD 待落實 |
 | Phase 1 架構與 IAM | Word 已提出原則；正式 ERD、API、授權矩陣與 ADR 待評審 |
 | Phase 2 應用與共用服務 | 單一 App 三種視角可展示；獨立部署、後端與平台服務未建置 |
 | Phase 3 核心業務 | 前端互動原型已具備；真實訂閱、支付、訊息與權益流程未完成 |
@@ -113,7 +113,7 @@ npm run test:smoke
 
 ## 版本維護與交付
 
-依 [開發協作說明](CONTRIBUTING.md) 使用功能分支、可讀的提交紀錄與 PR。`package-lock.json` 應提交；`node_modules/`、`dist/`、`artifacts/`、本機設定與秘密不放入版本控制。這個交付包尚未建立遠端提交、分支保護或 GitHub Actions 流程。
+依 [開發協作說明](CONTRIBUTING.md) 使用功能分支、可讀的提交紀錄與 PR。`package-lock.json` 應提交；`node_modules/`、`dist/`、`artifacts/`、本機設定與秘密不放入版本控制。本專案已完成首版 GitHub 提交；分支保護與 GitHub Actions 流程仍待建立。
 
 素材來源見 [ASSETS.md](ASSETS.md)。角色與 Logo 為虛構展示素材。專案尚未指定開源授權；將倉庫設為公開不代表已授予其他人使用、改作或散布的開源權利，授權條款由專案擁有者決定。
 

@@ -94,8 +94,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 7793,
-      "sha256": "5c2fe3028886c3f53e3bf72f504897b27d13588df3d0340c761a63d20eed2e65"
+      "bytes": 7814,
+      "sha256": "abba777b2cd088388e64a58de9350318c78c7eb17cb7a6bce5d6475ac001b2ea"
     },
     {
       "path": "scripts/export-preview.mjs",
