@@ -30,9 +30,9 @@
 
 ## 分支與交付
 
-第一階段 `feat/postgres-catalog` 在 `main` 上建立公開目錄。第二階段 `feat/identity-studio-admin` 從第一階段的 `df08f3b` 接續。第二階段 PR 初始目標為第一階段分支，讓評審只看新增的登入、寫入與管理功能。兩階段都可以在第二階段工作目錄驗收。
+公開目錄經 [PR #4](https://github.com/FD2116/StarSea/pull/4) 進入主線。登入與工作室先經 [PR #6](https://github.com/FD2116/StarSea/pull/6) 合入第一階段分支，再經 [PR #7](https://github.com/FD2116/StarSea/pull/7) 整合至 `main`。
 
-建議先合併 [PR #4](https://github.com/FD2116/StarSea/pull/4)，再確認第二階段 PR 的目標已改為 `main`，核對變更並重跑測試後合併。若第一階段用 squash 合併，要先整理相依分支，避免第一階段差異重複出現。驗收時請留在第二階段分支，切換分支不會一併切換或還原 PostgreSQL 的資料。
+現在請用最新的 `main` 驗收兩階段成果。後續改版依[協作流程](../CONTRIBUTING.md)從主線建立新分支，驗證後直接合併回主線。切換分支不會一併切換或還原 PostgreSQL 的資料。
 
 ## 技術決策與接口
 

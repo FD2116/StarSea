@@ -47,13 +47,25 @@ export async function checkIdentity(url, passwords) {
     assert.match(await visitor.locator('.plan-price').innerText(), /188/);
     await visitor.close();
     await logout();
+    const overview = page.waitForResponse(r => r.url().endsWith('/v1/admin/overview') && r.ok());
     await login('admin');
     await page.getByRole('heading', { name: '平台管理中心' }).waitFor();
+    const { releases } = await (await overview).json();
     assert.equal(await page.locator('.ops-artist').count(), 3);
     await page.getByRole('button', { name: /發布紀錄/ }).click();
     await page.getByText(/月費從 150 元改為 188 元/).waitFor();
     await button('開發日誌').click();
-    assert.equal(await page.locator('.ops-impact').count(), 2);
+    const entries = page.locator('.ops-journal article');
+    assert.equal(await entries.count(), releases.length);
+    assert.ok(releases.some(entry => entry.branch === 'chore/release-workflow'));
+    assert.ok(releases.some(entry => entry.branch === 'feat/identity-studio-admin'));
+    for (const [index, release] of releases.entries()) {
+      const entry = entries.nth(index);
+      assert.equal(await entry.locator('h2').innerText(), release.title);
+      const details = [release.business, release.system, release.steps];
+      assert.ok(details.every(value => value.trim().length > 0));
+      assert.deepEqual(await entry.locator('.ops-impact p, .ops-check p').allTextContents(), details);
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await button('營運示範').click();
