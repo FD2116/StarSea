@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 type ArtistCardProps = {
   name: string;
-  artistId: 'mio' | 'nagi' | 'yuzu';
+  artistId: string;
   onOpen: () => void;
   children: ReactNode;
 };

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const dist = path.join(root, 'dist');
+const dist = path.join(root, 'artifacts', 'demo');
 let html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const readAsset = (reference) => fs.readFileSync(path.join(dist, reference.replace(/^\.\//, '')), 'utf8');
 const image = fs.readFileSync(path.join(dist, 'assets/creators.png')).toString('base64');

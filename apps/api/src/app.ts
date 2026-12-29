@@ -1,0 +1,48 @@
+import { randomUUID } from 'node:crypto';
+import Fastify, { type FastifyReply } from 'fastify';
+import { z } from 'zod';
+import { filters, getCreator, listCreators, type Database } from './catalog.js';
+
+function problem(reply: FastifyReply, status: number, code: string, title: string) {
+  return reply.code(status).type('application/problem+json').send({
+    status, code, title, requestId: reply.request.id,
+  });
+}
+
+export function createApp(db: Database, logging = false) {
+  const app = Fastify({
+    logger: logging, logController: new Fastify.LogController({ disableRequestLogging: true }), genReqId: () => randomUUID(),
+    requestIdHeader: false, bodyLimit: 16384,
+  });
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('x-request-id', request.id).header('cache-control', 'no-store');
+  });
+  app.setNotFoundHandler((_, reply) => problem(reply, 404, 'NOT_FOUND', '找不到資源'));
+  app.setErrorHandler((error, request, reply) => {
+    const code = (error as { code?: string }).code;
+    request.log.error({ code, route: request.routeOptions.url }, 'Catalog request failed');
+    if (error instanceof z.ZodError) {
+      return problem(reply, 500, 'INVALID_CATALOG', '目錄資料格式錯誤');
+    }
+    return problem(reply, 503, 'CATALOG_UNAVAILABLE', '目前無法取得目錄，請稍後重試');
+  });
+
+  app.get('/health/live', async () => ({ status: 'ok' }));
+  app.get('/health/ready', async () => {
+    await db.query('SELECT 1 FROM catalog.public_creators, catalog.public_plans LIMIT 0');
+    return { status: 'ok', database: 'postgresql' };
+  });
+  app.get('/v1/creators', async (request, reply) => {
+    const query = filters.safeParse(request.query);
+    if (!query.success) return problem(reply, 400, 'INVALID_QUERY', '搜尋或分頁條件有誤');
+    const page = await listCreators(db, query.data);
+    return page ?? problem(reply, 400, 'INVALID_CURSOR', '請從第一頁重新查詢');
+  });
+  app.get<{ Params: { creatorId: string } }>('/v1/creators/:creatorId', async (request, reply) => {
+    const id = z.uuid().safeParse(request.params.creatorId);
+    if (!id.success) return problem(reply, 400, 'INVALID_ID', '藝人識別碼格式有誤');
+    const detail = await getCreator(db, id.data);
+    return detail ?? problem(reply, 404, 'NOT_FOUND', '找不到創作者');
+  });
+  return app;
+}

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCheck, MessageCircle, Radio, Search, Settings2, ShieldCheck, Users } from 'lucide-react';
 import MessageComposer from './MessageComposer';
 import MessageContent, { type BroadcastMessage, type InboxMessage, type MessagePayload } from './MessageContent';
-import { containsBlockedTerm, type CreatorId, type ModerationRules } from './membership';
+import { containsBlockedTerm, type ModerationRules } from './membership';
+
+import { portraitStyle, type Creator } from './discoveryData';
 
 type Props = {
-  creator: { id: CreatorId; name: string; en: string; index: number; color: string; members: number };
+  creator: Creator;
   fans: { name: string; text: string }[];
   incoming: InboxMessage[];
   broadcasts: BroadcastMessage[];
@@ -34,7 +36,7 @@ export default function CreatorChat({ creator, fans, incoming, broadcasts, rules
   useEffect(() => { const element = feed.current; if (element && !search && filter === 'all') element.scrollTo({ top: element.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }, [incoming.length, broadcasts.length, creator.id, search, filter]);
 
   return <section className="creator-chat surface" aria-label="創作者日常聊天室">
-    <header className="creator-chat-header"><span className={`portrait creator-chat-avatar ${creator.color}`} style={{ '--portrait-x': `${creator.index * 50}%` } as CSSProperties} /><div><h1>{creator.name}的日常聊天室</h1><p><span className="live-dot" />{creator.members} 位會員 · 創作者視角</p></div><button className="button secondary chat-rules-entry" onClick={onSettings}><Settings2 size={15} /><span>禁忌詞設定</span></button></header>
+    <header className="creator-chat-header"><span className={`portrait creator-chat-avatar ${creator.color}`} style={portraitStyle(creator)} /><div><h1>{creator.name}的日常聊天室</h1><p><span className="live-dot" />{creator.members} 位會員 · 創作者視角</p></div><button className="button secondary chat-rules-entry" onClick={onSettings}><Settings2 size={15} /><span>禁忌詞設定</span></button></header>
     <div className="creator-chat-info"><Radio size={15} /><p>你對所有會員說話，粉絲只看得到你與自己的訊息。</p></div>
     <div className="creator-stream-controls"><div className="feed-filter" aria-label="聊天內容篩選"><button className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>所有訊息</button><button className={filter === 'fans' ? 'active' : ''} onClick={() => setFilter('fans')}>粉絲留言<span>{fans.length + incoming.length}</span></button></div><div className="search-box"><Search size={14} /><input aria-label="搜尋聊天訊息" value={search} placeholder="搜尋聊天內容" onChange={event => setSearch(event.target.value)} /></div></div>
     <div className="creator-stream" role="log" aria-label="創作者與粉絲訊息串" aria-live="polite" ref={feed}><div className="stream-date">今天 · 直播之外的日常</div>{visible.length ? visible.map((message, index) => {
