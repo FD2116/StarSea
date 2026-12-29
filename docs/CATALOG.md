@@ -1,6 +1,6 @@
 # 第一階段公開目錄
 
-本階段對應 [Issue #3](https://github.com/FD2116/StarSea/issues/3) 與 [Roadmap](ROADMAP.md) 的開發環境、資料模型與共用 API 工作。範圍是讀取公開創作者與目前在售的方案。登入、工作室寫入、訂單、金流、訊息與管理報表尚未接上後端。
+本階段對應 [Issue #3](https://github.com/FD2116/StarSea/issues/3) 與 [Roadmap](ROADMAP.md) 的開發環境、資料模型與共用 API 工作。這份文件說明公開目錄的讀取。後續新增的登入、工作室發布與管理中心請見[第二階段說明](IDENTITY.md)。
 
 ## 在 Windows 重新啟動
 
@@ -47,7 +47,7 @@ npm run dev:api
 ### 設定與權限
 
 - 啟動資料庫時自動執行本機設定。首次使用會隨機產生 `.starsea/db.env` 與 `.starsea/api.env`，已排除於 Git。請保留這兩個檔案以連回原資料庫，勿將內容放進前端、紀錄或 PR。
-- 遷移使用 `MIGRATION_DATABASE_URL` 與本機管理角色。API 只需要 `DATABASE_URL`，以 `starsea_api` 連線，只授予目錄 schema 使用權及兩個公開檢視表的查詢權。若已設定同名環境變數，會優先使用環境變數。
+- 遷移使用 `MIGRATION_DATABASE_URL` 與本機管理角色。公開目錄以 `DATABASE_URL` 對應的 `starsea_api` 連線，只授予目錄 schema 使用權及兩個公開檢視表的查詢權。第二階段另用 `.starsea/writer.env` 中的 `WRITER_DATABASE_URL` 處理登入和發布。若已設定同名環境變數，會優先使用環境變數。
 - 本機資料庫為 `127.0.0.1:55432/starsea_dev`。API 監聽 `127.0.0.1:4310`。Vite 在開發與預覽時代理 `/v1` 與 `/health`，瀏覽器只需使用同源相對路徑。
 
 ## 資料模型與查詢

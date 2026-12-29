@@ -1,0 +1,87 @@
+.account-tools,.account-link,.ops-heading,.ops-artist,.ops-release,.ops-release a,.ops-panel .eyebrow,.ops-stats section>div,.ops-entry,.ops-tabs,.ops-check {display:flex;align-items:center;gap:10px}
+.account-tools {gap:6px;flex-shrink:0}
+.account-tools .account-link {min-height:39px;padding:0 15px;border:1px solid #b5dce540;border-radius:24px;color:#d7eef5;background:#b4def012;white-space:nowrap;font-size:14px}
+.account-tools .account-link:hover,.ops-tabs button:hover {background:#b4def01f}
+.account-form,.public-fields,.account-form label,.public-fields label,.ops-journal {display:grid;gap:18px}
+.account-form p,.public-fields p,.workspace-message,.ops-panel p,.ops-heading>div>p:last-child,.ops-journal>p,.ops-stats p {color:#afbfce;line-height:1.8}
+.account-form label,.public-fields label {font-size:14px;gap:8px}
+.account-form input,.public-fields input,.public-fields textarea {color:#eff5f9;background:#08121c91;border:1px solid #a4c2da40;border-radius:12px;padding:13px 15px;width:100%;line-height:1.6;resize:vertical}
+.account-form small {color:#99aebf;font-size:12px;line-height:1.7}
+.account-form .composer-error {color:#f1b1a4}
+.studio-editor {border:0;min-width:0;padding:0;margin:0}
+.public-fields.surface {margin-bottom:32px;padding:24px}
+.studio-editor .composer-error button {margin-left:14px}
+.workspace-message {padding:54px 12px;text-align:center}
+.workspace-message button {margin-left:12px}
+.operations.admin-page {max-width:1140px;margin:0 auto;padding:24px 0 70px}
+.ops-heading,.ops-artist,.ops-release,.ops-stats section>div {justify-content:space-between}
+.ops-heading h1 {font-size:clamp(28px,3vw,38px);margin:8px 0}
+.ops-heading>div>p:last-child {font-size:13px}
+.ops-stats,.ops-grid,.ops-impact {display:grid;gap:18px}
+.ops-stats {grid-template-columns:repeat(4,minmax(0,1fr));margin:30px 0}
+.ops-stats .surface,.ops-panel.surface {border:1px solid #b4d0e529;border-radius:20px;background:linear-gradient(135deg,#172939ef,#101b2ae0);padding:24px;min-width:0}
+.ops-stats section>div {font-size:14px;color:#c4d1de}
+.ops-stats svg,.ops-entry svg,.ops-highlight .eyebrow,.ops-artist span {color:#9cd6c9}
+.ops-stats strong {display:block;font-size:34px;font-weight:500;margin:12px 0 6px;font-variant-numeric:tabular-nums}
+.ops-stats section:last-child strong {font-size:24px;line-height:41px;color:#e7cba2}
+.ops-stats p {font-size:12px}
+.ops-tabs {margin-bottom:24px;gap:6px;flex-wrap:wrap;border-bottom:1px solid #b4d0e524;padding-bottom:14px}
+.ops-tabs button {padding:12px 18px;color:#a3b6c8;border-radius:14px;font-size:15px}
+.ops-tabs button[aria-pressed=true] {background:#9fd8d823;color:#cef5ee}
+.ops-tabs span {font-size:12px;margin-left:7px;color:#becada}
+.ops-grid {grid-template-columns:1.3fr 1fr}
+.ops-panel.surface {padding:28px;overflow-wrap:anywhere}
+.ops-panel h2 {font-size:21px;margin-bottom:6px}
+.ops-highlight.surface {background:radial-gradient(ellipse at 100% 0,#28595870,transparent 78%),#132130ef}
+.ops-highlight h2 {margin:18px 0 10px}
+.ops-highlight button {margin-top:18px}
+.ops-artist,.ops-entry {border-top:1px solid #b4d0e522;padding:20px 0;gap:16px}
+.ops-artist:first-of-type,.ops-entry:first-of-type {margin-top:20px}
+.ops-artist:last-child,.ops-entry:last-child {padding-bottom:0}
+.ops-artist strong {white-space:nowrap;font-size:15px}
+.ops-artist div {display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;font-size:13px}
+.ops-artist span {background:#b0d7dc0d;border:1px solid #b0d7dc24;border-radius:9px;padding:6px 10px}
+.ops-entry {align-items:flex-start;flex-wrap:wrap}
+.ops-entry>div {flex:1;min-width:160px}
+.ops-entry svg {margin-top:5px}
+.ops-entry p {margin-top:4px}
+.ops-entry small,.ops-entry time,.ops-release {color:#a7b9c8;font-size:13px}
+.ops-release {margin-bottom:16px;flex-wrap:wrap}
+.ops-release a {text-decoration:none;color:#acd2db;gap:6px}
+.ops-release a:hover {text-decoration:underline}
+.ops-impact {grid-template-columns:1fr 1fr;gap:34px;margin:24px 0}
+.ops-impact h3 {color:#a2daca;margin-bottom:6px}
+.ops-impact>div+div h3 {color:#c7c3ee}
+.ops-check {align-items:baseline;padding:16px;background:#09152377;border-radius:12px;font-size:14px;gap:18px}
+.ops-check strong {white-space:nowrap;color:#d6c09d;font-weight:500}
+.ops-panel .ops-empty,.ops-demo>p {padding:18px;background:#cbb89b0f;color:#e1cba6;margin-top:20px;border-radius:12px}
+.operations .ops-demo .page-intro h1 {font-size:22px}
+@media(max-width:1040px) {
+  .ops-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topbar-tools:has(.account-tools) .demo-badge {display:none}
+}
+@media(max-width:760px) {
+  .ops-tabs {scroll-margin-top:95px}
+  .ops-stats p {text-wrap:balance}
+  .ops-grid,.ops-impact {grid-template-columns:1fr}
+  .ops-impact {gap:16px}
+  .ops-stats,.ops-grid {gap:10px}
+  .ops-panel.surface,.public-fields.surface {padding:18px}
+  .ops-stats .surface {padding:16px}
+  .ops-stats strong {font-size:26px}
+  .ops-stats section:last-child strong {font-size:19px;line-height:32px}
+  .ops-heading {align-items:flex-start;flex-direction:column}
+  .ops-heading .button {min-height:38px}
+  .ops-tabs {display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .ops-tabs button {padding:11px 8px;font-size:14px}
+  .ops-artist,.ops-check {align-items:flex-start;flex-direction:column;gap:8px}
+  .ops-artist div {justify-content:flex-start}
+  .ops-entry time {flex-basis:100%;padding-left:32px}
+  .ops-panel h2 {font-size:19px}
+  .account-tools .account-link {font-size:13px;padding:0 10px;gap:6px}
+  .topbar-tools:has(.account-tools) .help-button {display:none}
+}
+@media(max-width:380px) {
+  .account-tools .account-link svg,.ops-stats svg {display:none}
+  .ops-stats .surface {padding:12px}
+}

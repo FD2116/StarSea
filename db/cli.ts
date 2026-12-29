@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { grantWriter, localPasswords, seedAccounts } from './identity.js';
 import { checkLocalDb, grantReader, migrate, ownerUrl, seedCatalog } from './catalog.js';
 
 const action = process.argv[2];
@@ -12,8 +13,10 @@ try {
   if (action === 'migrate') {
     await migrate(client);
     await grantReader(client);
+    await grantWriter(client);
   } else {
     const added = await seedCatalog(client);
+    await seedAccounts(client, localPasswords());
     console.log('New creators:', added);
   }
   await client.query('COMMIT');

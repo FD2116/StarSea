@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 
-// Files live outside the public directory. Only the migration tool reads both.
+// Runtime database users have distinct privileges. Never include the owner in the API.
 mkdirSync('.starsea', { recursive: true, mode: 0o700 });
 const owner = '.starsea/db.env';
 const reader = '.starsea/api.env';
@@ -21,4 +21,10 @@ if (!existsSync(owner)) {
   ].join('\n'), options);
   writeFileSync(reader, 'DATABASE_URL=postgresql://starsea_api:' + apiPassword + '@' + location + '\n', options);
   console.log('Created local PostgreSQL configuration under .starsea/');
+}
+if (!existsSync('.starsea/writer.env')) {
+  const password = randomBytes(24).toString('hex');
+  writeFileSync('.starsea/writer.env',
+    'WRITER_DATABASE_URL=postgresql://starsea_writer:' + password + '@127.0.0.1:55432/starsea_dev\n',
+    { mode: 0o600, flag: 'wx' });
 }
