@@ -1,10 +1,10 @@
 # 星海 StarSea
 
-VTuber 日常互動與會員關係經營平台的前端展示原型。本倉庫供開發者、產品負責人及平台操作者交接使用，版本為 **v1.0.0 前端原型基線**。
+VTuber 日常互動與會員關係經營平台。第一階段已將三位創作者的公開資料與九個會員方案接上 PostgreSQL。React 前端透過 Fastify API 讀取目錄，支援探索、藝人介紹與方案翻頁。
 
-目前可以展示粉絲探索、藝人介紹、會員分級、訂閱與聊天室，以及創作者發布、會員設定與禁忌詞管理。採 React、TypeScript、Vite 開發，所有操作使用瀏覽器記憶體中的示範資料；重新整理會重設。
+**公開目錄目前唯讀。** 創作者修改方案、發布、訂閱與聊天室操作只保留在分頁記憶體中。重新整理會清除這些操作並重新讀取目錄。角色切換、付款與營運數字仍供展示，尚無正式登入、扣款或媒體服務。
 
-**此版本尚未串接後端、身份驗證、資料庫、金流或媒體服務。** 畫面中的角色切換、訂閱成功、訊息隔離、通知與營運數字均為原型呈現，不能作為正式營運或安全授權的依據。
+詳見[本機啟動、資料表、API 規格與驗收](docs/CATALOG.md)。
 
 ## 第一次接手
 
@@ -19,34 +19,37 @@ VTuber 日常互動與會員關係經營平台的前端展示原型。本倉庫�
 
 ## 安裝、啟動與建置
 
-先安裝 Node.js 與 npm。本交付驗證環境為 Node.js 20.17.0、npm 10.8.3；正式開發與部署環境的支援版本仍需由團隊確認。
+建議使用 Node.js 24、npm 與 PostgreSQL 17。在專案根目錄執行 `npm ci`。Windows 已備妥 PostgreSQL 執行檔時，執行 `npm run dev:windows` 即可啟動資料庫、初始化目錄並啟動 API 與前端。
 
-在含有本 README 與 `package.json` 的資料夾執行：
+使用 Docker Compose 時，在第一個終端機執行下列指令，接著另開終端機執行 `npm run dev`。
 
 ```sh
-npm ci
-npm run dev
+npm run db:up
+npm run db:setup
+npm run dev:api
 ```
 
-瀏覽器開啟 <http://127.0.0.1:5173>。開發伺服器預設只綁定本機；5173 被占用時會提示錯誤，請先停止占用服務。
+開啟 <http://127.0.0.1:5173> 驗收，或查看[創作者與方案 JSON](http://127.0.0.1:5173/v1/creators?include=plans)。只想展示介面可在安裝套件後直接執行 `npm run dev:demo`。
 
 ```sh
 npm run build
 npm run preview
 ```
 
-`build` 先執行 TypeScript 檢查，再產生 `dist/`；`preview` 預設於 <http://127.0.0.1:4173> 預覽建置結果。目前不需要 `.env`、API Key、帳密或外部服務。直接雙擊 `dist/index.html` 可能受到瀏覽器模組限制，請使用 preview 或下方離線展示匯出。
+`build` 產生 `apps/api/dist/` 與 `dist/`。`preview` 預設於 <http://127.0.0.1:4173> 預覽前端建置結果，需保持 API 與資料庫運作。可另開終端機用 `npm run start:api` 啟動已建置的 API。
 
 | 指令 | 用途 |
 | --- | --- |
 | `npm ci` | 依 `package-lock.json` 安裝相同依賴 |
-| `npm run dev` | 啟動本機開發伺服器 |
-| `npm run build` | 型別檢查並建置前端 |
+| `npm run dev:windows` | 啟動 Windows 原生 PostgreSQL、目錄 API 與前端 |
+| `npm run dev:api`、`npm run dev` | 分別啟動 API 與前端開發伺服器 |
+| `npm run build` | 型別檢查並建置 API 與前端 |
+| `npm run verify` | 建置、PostgreSQL 整合測試、瀏覽器目錄驗收與離線測試 |
 | `npm run preview` | 本機預覽 `dist/` |
 | `npm run export:preview` | 建置後輸出可雙擊開啟的單檔展示 HTML |
 | `npm run test:smoke` | 重建離線展示並執行主要 UI 路徑檢查 |
 
-離線展示預設輸出至 `artifacts/StarSea-preview.html`，將圖片、樣式與程式內嵌。若需要自行指定輸出位置，先執行 build，再使用：
+離線展示預設輸出至 `artifacts/StarSea-preview.html`，將圖片、樣式、範例目錄與程式內嵌。若需要自行指定輸出位置，先執行 `npm run export:preview`，再使用：
 
 ```sh
 node scripts/export-preview.mjs ./artifacts/review.html
@@ -77,11 +80,13 @@ npm run test:smoke
 
 ## 技術與程式入口
 
-本版是一個 Vite App，並非已完成三個獨立部署的應用。頁面使用 hash 導覽：`#discover`、`#rankings`、`#profile`、`#chat`、`#memberships`、`#studio`、`#admin`。個別藝人與工作室分頁仍由記憶體狀態決定，hash 不是完整深連結或身份憑證。
+三個視角共用一個 Vite App 和目錄 API。頁面使用 hash 導覽 `#discover`、`#rankings`、`#profile`、`#chat`、`#memberships`、`#studio`、`#admin`。個別藝人與工作室分頁仍由記憶體狀態決定。
 
 | 檔案／目錄 | 責任 |
 | --- | --- |
-| `src/App.tsx` | 頁面、示範資料、訂閱／訊息狀態與跨畫面操作 |
+| `apps/api/src/`、`shared/catalog.ts` | Fastify 路由、查詢與前後端共用資料格式 |
+| `db/`、`compose.yaml` | PostgreSQL 遷移、初始資料、本機資料庫設定 |
+| `src/CatalogGate.tsx`、`src/App.tsx` | 目錄載入、重試、頁面與訂閱／訊息展示狀態 |
 | `src/ArtistCard.tsx`、`ArtistLogo.tsx` | 藝人展示與識別動畫 |
 | `src/DiscoveryFilters.tsx`、`discoveryData.ts`、`Rankings.tsx` | 分類探索與示範熱度排行 |
 | `src/MembershipBook.tsx`、`membership.ts` | 會員翻頁、方案資料與禁忌詞比對 |
@@ -94,7 +99,9 @@ npm run test:smoke
 
 主要依賴版本：React 18.3.1、TypeScript 5.7.3、Vite 6.1.0、Lucide React 0.468.0；Playwright 1.56.1 用於檢查。這裡記錄的是交付版本，不代表已完成依賴安全稽核或正式技術選型。
 
-## 目前進度與下一階段
+## v1.0.0 前端原型交付時的進度（歷史基準）
+
+以下為接入目錄前的紀錄。最新實作範圍請見[目前功能與限制](docs/CURRENT_STATUS.md)。
 
 原系統規劃採三端獨立部署、共用核心服務與模組化單體後端。現有成果主要位於前端產品驗證；尚缺身份權限、資料持久化、API、正式訊息與媒體、交易、監控及上線治理。
 

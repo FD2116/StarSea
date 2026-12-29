@@ -1,8 +1,9 @@
-type ArtistLogoProps = { artistId: 'mio' | 'nagi' | 'yuzu' };
+type ArtistLogoProps = { artistId: string };
 
 /** Original SVG marks for the three fictional demonstration artists. */
 export default function ArtistLogo({ artistId }: ArtistLogoProps) {
   return <svg className="artist-monogram" viewBox="0 0 64 64" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    {!['mio', 'nagi', 'yuzu'].includes(artistId) && <path d="m32 6 6 20 20 6-20 6-6 20-6-20-20-6 20-6Z" />}
     {artistId === 'mio' && <>
       <path d="M42 10a23 23 0 1 0 12 33A22 22 0 0 1 42 10Z" />
       <path d="m43 13 3.1 9.9L56 26l-9.9 3.1L43 39l-3.1-9.9L30 26l9.9-3.1L43 13Z" />

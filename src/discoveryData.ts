@@ -1,8 +1,39 @@
-import type { CreatorId } from './membership';
+import type { CSSProperties } from 'react';
+import type { CreatorDetail } from '../shared/catalog';
+import type { ModerationRules, TierCatalog } from './membership';
 
-/** Multiple labels per dimension allow an artist to grow beyond one content category. */
-export const artistDiscovery: Record<CreatorId, { content: string[]; mood: string[]; format: string[]; joinedOn: string }> = {
-  mio: { content: ['歌唱音樂', '生活雜談'], mood: ['溫柔療癒'], format: ['語音日常', '文字聊天'], joinedOn: '2026-10-08' },
-  nagi: { content: ['遊戲實況', '生活雜談'], mood: ['慢步調', '溫柔療癒'], format: ['照片手記', '文字聊天'], joinedOn: '2026-10-26' },
-  yuzu: { content: ['遊戲實況', '生活雜談'], mood: ['元氣陪伴'], format: ['語音日常', '照片手記'], joinedOn: '2026-11-12' },
+export type Creator = CreatorDetail['creator'] & {
+  en: string;
+  color: string;
+  members: number;
+  intro: string;
+  index: number;
 };
+
+export function portraitStyle(creator: Creator): CSSProperties {
+  return {
+    '--portrait-x': (creator.portraitX ?? 50) + '%',
+    ...(creator.portraitX === null && { backgroundSize: 'cover' }),
+    ...(import.meta.env.MODE !== 'demo' && { backgroundImage: 'url(' + creator.portraitUrl + ')' }),
+  } as CSSProperties;
+}
+
+// Translate the API representation once. UI state is keyed by stable UUIDs, artwork by slug.
+export function toCatalog(details: CreatorDetail[]) {
+  const creators: Creator[] = [];
+  const initialTiers: TierCatalog = {};
+  const initialRules: Record<string, ModerationRules> = {};
+  for (const [index, { creator, intro, plans }] of details.entries()) {
+    creators.push({ ...creator, index, intro, en: creator.nameEn, color: creator.theme, members: creator.memberCount });
+    initialTiers[creator.id] = plans.map(plan => ({
+      id: plan.planId, versionId: plan.id, name: plan.name, price: plan.amountTwd,
+      description: plan.description, benefits: plan.benefits,
+    }));
+    initialRules[creator.id] = {
+      enabled: true,
+      words: creator.slug === 'mio' ? ['髒話示範', '爭議話題示範'] : ['髒話示範'],
+    };
+  }
+  return { creators, initialTiers, initialRules };
+}
+export type Catalog = ReturnType<typeof toCatalog>;

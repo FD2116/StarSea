@@ -16,6 +16,7 @@ export default function CreatorSettings({ creatorName, section, onSection, rules
   };
   const update = (id: string, field: 'name' | 'price' | 'description' | 'benefits', value: string) => { setDrafts(items => items.map(item => item.id === id ? { ...item, [field]: value } : item)); setTierError(''); };
   const saveTiers = () => {
+    if (!drafts.length) { setTierError('請至少新增一個會員等級。'); return; }
     const names = drafts.map(item => item.name.trim());
     if (drafts.some(item => !item.name.trim() || !item.price.trim() || !Number.isInteger(Number(item.price)) || Number(item.price) < 1 || Number(item.price) > 99999 || !item.description.trim() || !item.benefits.trim())) { setTierError('請填寫名稱、簡介與權益，月費需為 1–99,999 元的整數。'); return; }
     if (new Set(names.map(normalizeTerm)).size !== names.length) { setTierError('請為各會員等級使用不同的名稱。'); return; }

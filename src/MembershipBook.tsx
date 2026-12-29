@@ -5,6 +5,7 @@ import { money, type MembershipTier } from './membership';
 type Props = { tiers: MembershipTier[]; selectedId: string; memberTierId?: string; onSelect: (id: string) => void; onJoin: (tier: MembershipTier) => void; onOpenChat: () => void };
 export default function MembershipBook({ tiers, selectedId, memberTierId, onSelect, onJoin, onOpenChat }: Props) {
   const [direction, setDirection] = useState('next');
+  if (!tiers.length) return <section className="membership-book" aria-label="會員分級方案"><p>這位藝人目前暫停新訂閱。</p></section>;
   const index = Math.max(0, tiers.findIndex(tier => tier.id === selectedId));
   const selected = tiers[index];
   const choose = (next: number) => { if (next < 0 || next >= tiers.length || next === index) return; setDirection(next > index ? 'next' : 'previous'); onSelect(tiers[next].id); };
