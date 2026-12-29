@@ -1,15 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import Fastify, { type FastifyReply } from 'fastify';
+import Fastify from 'fastify';
+import type { Pool } from 'pg';
+import { problem, registerAccess } from './access.js';
 import { z } from 'zod';
 import { filters, getCreator, listCreators, type Database } from './catalog.js';
 
-function problem(reply: FastifyReply, status: number, code: string, title: string) {
-  return reply.code(status).type('application/problem+json').send({
-    status, code, title, requestId: reply.request.id,
-  });
-}
-
-export function createApp(db: Database, logging = false) {
+export function createApp(db: Database, writer: Pool, logging = false) {
   const app = Fastify({
     logger: logging, logController: new Fastify.LogController({ disableRequestLogging: true }), genReqId: () => randomUUID(),
     requestIdHeader: false, bodyLimit: 16384,
@@ -19,17 +15,21 @@ export function createApp(db: Database, logging = false) {
   });
   app.setNotFoundHandler((_, reply) => problem(reply, 404, 'NOT_FOUND', '找不到資源'));
   app.setErrorHandler((error, request, reply) => {
+    const status = (error as { statusCode?: number }).statusCode;
+    if (status && status >= 400 && status < 500) return problem(reply, status, 'INVALID_REQUEST', '請求內容有誤。');
     const code = (error as { code?: string }).code;
     request.log.error({ code, route: request.routeOptions.url }, 'Catalog request failed');
     if (error instanceof z.ZodError) {
       return problem(reply, 500, 'INVALID_CATALOG', '目錄資料格式錯誤');
     }
-    return problem(reply, 503, 'CATALOG_UNAVAILABLE', '目前無法取得目錄，請稍後重試');
+    return problem(reply, 503, 'CATALOG_UNAVAILABLE', '服務暫時無法使用，請稍後重試。');
   });
+  registerAccess(app, writer);
 
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async () => {
     await db.query('SELECT 1 FROM catalog.public_creators, catalog.public_plans LIMIT 0');
+    await writer.query('SELECT 1 FROM identity.accounts, identity.sessions, catalog.publication_log LIMIT 0');
     return { status: 'ok', database: 'postgresql' };
   });
   app.get('/v1/creators', async (request, reply) => {

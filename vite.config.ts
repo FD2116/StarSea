@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-const proxy = { '/v1': 'http://127.0.0.1:4310', '/health': 'http://127.0.0.1:4310' };
+// Preserve the browser's Host header so the API can compare it to Origin.
+const api = { target: 'http://127.0.0.1:4310', changeOrigin: false };
+const proxy = { '/v1': api, '/health': api };
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
