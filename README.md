@@ -14,6 +14,7 @@ VTuber 日常互動與會員關係經營平台的前端展示原型。本倉庫�
 | 操作展示或做功能驗收 | [操作手冊](docs/OPERATIONS.md) |
 | 確認已完成與尚缺工作 | [目前功能與限制](docs/CURRENT_STATUS.md) |
 | 對照系統規劃師的 Word | [技術 Roadmap 與 24 項盤點](docs/ROADMAP.md) |
+| 規劃後端、資料庫與管理者分析 | [建置順序、架構決策、資料模型與驗算](docs/backend/README.md) |
 | 將交付包放進 GitHub | [倉庫匯入與首版提交](docs/GITHUB_IMPORT.md) |
 | 對外介紹平台 | [18 頁 HTML 功能簡報](docs/presentations/platform-overview.html)，下載後以瀏覽器開啟 |
 
@@ -101,7 +102,7 @@ npm run test:smoke
 | Roadmap 階段 | 目前定位 |
 | --- | --- |
 | Phase 0 基礎與治理 | 已完成首版 GitHub 提交並備妥流程文件；團隊資產、環境、PR／分支治理與 CI/CD 待落實 |
-| Phase 1 架構與 IAM | Word 已提出原則；正式 ERD、API、授權矩陣與 ADR 待評審 |
+| Phase 1 架構與 IAM | 已提出 [架構與授權矩陣](docs/backend/architecture.md)、[ERD 與訂閱規則](docs/backend/domain.md)、[首批 API 草案](docs/backend/openapi.yaml)，待評審與實作 |
 | Phase 2 應用與共用服務 | 單一 App 三種視角可展示；獨立部署、後端與平台服務未建置 |
 | Phase 3 核心業務 | 前端互動原型已具備；真實訂閱、支付、訊息與權益流程未完成 |
 | Phase 4 安全與營運準備 | 有前端檢查基礎；系統安全、交易測試、UAT 與營運機制待建置 |
@@ -109,7 +110,7 @@ npm run test:smoke
 
 完整 [Roadmap](docs/ROADMAP.md) 保留原先 24 項盤點及 5 個 Gate，並將本次文件整理列為後續進展。沒有用畫面完成度推算整體百分比，也沒有預設各階段工期。
 
-建議下一個交付目標：先落地版本與治理，再完成 MVP 需求、資料／API／權限設計，接續實作一條「登入 → 訂閱測試交易 → 權益 → 訊息」的真實流程。
+下一步建議先建立可重現的 PostgreSQL 測試環境與藝人目錄 API，再接通登入、測試訂單、會員權益及訊息。管理端同步建立[可追查的訂閱與收退款指標](docs/backend/operations.md)。以上為設計提案，現有畫面仍使用展示資料。
 
 ## 版本維護與交付
 
