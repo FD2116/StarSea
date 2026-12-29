@@ -4,9 +4,11 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import pg from 'pg';
 import { createApp } from '../apps/api/src/app.js';
-import { databaseUrl } from '../apps/api/src/config.js';
+import { databaseUrl, writerUrl } from '../apps/api/src/config.js';
+import { grantWriter } from '../db/identity.js';
 import { checkLocalDb, grantReader, migrate, ownerUrl, seedCatalog } from '../db/catalog.js';
 import { detailSchema } from '../shared/catalog.js';
+import { verifyAccess } from './identity.js';
 
 const fixture = detailSchema.array().parse(JSON.parse(await readFile('db/fixtures/catalog.json', 'utf8')));
 const mio = fixture[0];
@@ -33,10 +35,16 @@ test('PostgreSQL catalog', async t => {
   admin.pathname = reader.pathname = '/' + temporary;
   const owner = new pg.Client({ connectionString: admin.href });
   const pool = new pg.Pool({ connectionString: reader.href, max: 2 });
-  const app = createApp(pool);
+  const writerDb = new URL(writerUrl());
+  checkLocalDb(writerDb);
+  assert.equal(writerDb.host, reader.host);
+  writerDb.pathname = reader.pathname;
+  const writer = new pg.Pool({ connectionString: writerDb.href, max: 2 });
+  const app = createApp(pool, writer);
   t.after(async () => {
     await app.close();
     await pool.end();
+    await writer.end();
     await owner.end();
     try {
       await maintenance.query('DROP DATABASE ' + temporary);
@@ -56,6 +64,7 @@ test('PostgreSQL catalog', async t => {
     try {
       await migrate(owner);
       await grantReader(owner);
+      await grantWriter(owner);
       const count = await seedCatalog(owner);
       await owner.query('COMMIT');
       return count;
@@ -111,7 +120,9 @@ test('PostgreSQL catalog', async t => {
       has_table_privilege('catalog.public_creators', 'UPDATE') AS edits,
       has_table_privilege('catalog.plan_versions', 'INSERT') AS inserts`);
     assert.deepEqual(role, { name: 'starsea_api', raw: false, edits: false, inserts: false });
-    assert.equal((await app.inject({ method: 'POST', url: base })).statusCode, 404);
+    assert.equal((await app.inject({ method: 'POST', url: base, headers: {
+      host: '127.0.0.1:5173', origin: 'http://127.0.0.1:5173', 'x-starsea-action': '1',
+    } })).statusCode, 404);
   });
 
   await t.test('new version replaces the price without overwriting history or reseeding', async () => {
@@ -132,6 +143,10 @@ test('PostgreSQL catalog', async t => {
       [mio.plans[1].id, planId]), { code: '23503' });
     await assert.rejects(owner.query('UPDATE catalog.plan_versions SET amount_twd=0 WHERE id=$1',
       [updated]), { code: '23514' });
+  });
+
+  await t.test('login, role scope, atomic publishing, concurrent edits, audit, revocation and logout', async () => {
+    await verifyAccess(app, owner, writer, mio.creator.id, fixture[1].creator.id);
   });
 
   await t.test('retired plans and unpublished creators are excluded', async () => {

@@ -15,7 +15,7 @@
     "db:down": "docker compose --env-file .starsea/db.env stop",
     "db:migrate": "tsx db/cli.ts migrate",
     "db:seed": "tsx db/cli.ts seed",
-    "db:setup": "npm run db:migrate && npm run db:seed",
+    "db:setup": "npm run db:config && npm run db:migrate && npm run db:seed",
     "build": "npm run build:api && tsc -b && vite build",
     "build:api": "tsc -p apps/api/tsconfig.json",
     "start:api": "node apps/api/dist/apps/api/src/main.js",
