@@ -3,7 +3,7 @@ import { workspaceSchema, type Workspace } from '../shared/workspace';
 import { api } from './Account';
 import CreatorSettings from './CreatorSettings';
 import { toCatalog, type Creator } from './discoveryData';
-import type { MembershipTier } from './membership';
+import type { MembershipTier, ModerationRules } from './membership';
 
 type Props = Omit<ComponentProps<typeof CreatorSettings>, 'tiers' | 'onTiers'> & {
   id: string;
@@ -17,6 +17,7 @@ export default function StudioEditor({ id, onPublished, ...props }: Props) {
   const [title, setTitle] = useState('');
   const [intro, setIntro] = useState('');
   const [saving, setSaving] = useState(false);
+  const [rules, setRules] = useState<ModerationRules>();
   const path = 'studio/' + id;
   const load = (data: Workspace) => {
     setState(data);
@@ -25,12 +26,24 @@ export default function StudioEditor({ id, onPublished, ...props }: Props) {
   };
   useEffect(() => {
     let active = true;
-    api(path).then(result => { if (active) load(workspaceSchema.parse(result)); })
+    Promise.all([api(path),api<ModerationRules>('rooms/'+id+'/moderation')]).then(([result,current]) => {
+      if (active) { load(workspaceSchema.parse(result)); setRules(current); }
+    })
       .catch(err => { if (active) setError(err instanceof TypeError ? '無法載入工作室資料。' : err.message); });
     return () => { active = false; };
-  }, [path, reload]);
+  }, [path, id, reload]);
   const retry = () => { setState(undefined); setError(''); setReload(n => n + 1); };
-  if (!state) return <div className="workspace-message" role="status">{error || '正在載入工作室…'}
+  async function saveRules(next: ModerationRules) {
+    setSaving(true);
+    try {
+      const saved = await api<ModerationRules>('rooms/'+id+'/moderation','PUT',next);
+      setRules(saved);
+      props.onRules(saved);
+      props.onNotice('已儲存禁忌詞設定，將套用至新留言。');
+    } catch { props.onNotice('無法儲存禁忌詞設定，請稍後再試。'); }
+    finally { setSaving(false); }
+  }
+  if (!state || !rules) return <div className="workspace-message" role="status">{error || '正在載入工作室…'}
     {error && <button className="button secondary" onClick={retry}>重新載入</button>}</div>;
   const { revision } = state;
 
@@ -58,7 +71,7 @@ export default function StudioEditor({ id, onPublished, ...props }: Props) {
   }
 
   return <fieldset disabled={saving} className="studio-editor">
-    <CreatorSettings {...props} key={state.revision} tiers={toCatalog([state.detail]).initialTiers[id]} onTiers={save}
+    <CreatorSettings {...props} rules={rules} onRules={saveRules} key={state.revision} tiers={toCatalog([state.detail]).initialTiers[id]} onTiers={save}
       onReload={retry} saving={saving} profile={<section className="surface public-fields">
         <div><h2>公開個人資料</h2><p>標題、介紹與下方所有方案會一起發布，儲存後立即公開。</p></div>
         <label>公開標題<input value={title} maxLength={80} onChange={event => setTitle(event.target.value)} /></label>

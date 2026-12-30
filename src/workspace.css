@@ -39,6 +39,7 @@
 .ops-artist:first-of-type,.ops-entry:first-of-type {margin-top:20px}
 .ops-artist:last-child,.ops-entry:last-child {padding-bottom:0}
 .ops-artist strong {white-space:nowrap;font-size:15px}
+.ops-community .ops-artist strong {white-space:normal;overflow-wrap:anywhere}
 .ops-artist div {display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;font-size:13px}
 .ops-artist span {background:#b0d7dc0d;border:1px solid #b0d7dc24;border-radius:9px;padding:6px 10px}
 .ops-entry {align-items:flex-start;flex-wrap:wrap}

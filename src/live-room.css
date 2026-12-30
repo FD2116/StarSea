@@ -1,0 +1,130 @@
+.live-layout,.live-main,.live-discussion,.live-thread,.live-feed,.live-artists,.club {min-width:0;min-height:0}
+.live-layout {display:grid;gap:18px;grid-template-columns:minmax(0,1fr);color:#e4edf1}
+.fan-layout {grid-template-columns:minmax(200px,255px) minmax(0,1fr);height:100%}
+.owner-layout {max-width:1050px;margin:12px auto}
+.owner-layout .mode-chat {height:clamp(520px,calc(100dvh - 230px),960px)}
+.live-layout .surface,.live-gate.surface,.membership-perks.surface {border-radius:24px;border:1px solid #afcbd733;background:linear-gradient(142deg,#172735ed,#0d1824ed);overflow:hidden}
+.live-gate {margin:10vh auto 0;max-width:530px;padding:40px;text-align:center}
+.live-gate p,.membership-perks p {color:#bacbd9;margin:10px 0 22px}
+.live-artists {padding:24px 14px;display:flex;flex-direction:column;gap:8px}
+.live-artists h1 {font-size:22px;margin:0 10px 14px}
+.live-artists button,.live-person,.live-switch,.live-switch b,.live-task,.live-task span,.live-filters,.live-filters label,.live-filters button,.live-meta,.live-meta span,.live-hint span,.club-cover small,.club-links,.club-row small,.club-confirm,.club-token,.club-heading {display:flex;align-items:center;gap:8px}
+.live-artists button {text-align:left;padding:14px 12px;border-radius:16px;gap:14px;border:1px solid transparent}
+.live-artists button[aria-pressed=true],.live-filters button[aria-pressed=true] {border-color:#92d2ce55;color:#d2f6ee;background:#8ebaba1f}
+.live-artists button:hover,.live-filters button:hover,.live-switch:hover {background-color:#bfdaed17}
+.live-layout .portrait {position:relative;width:46px;height:46px;flex:none;border-radius:50%;background-position:var(--portrait-x) 28%;background-size:300% auto;border:1px solid #d5eaf844}
+.live-artists small,.live-person small {display:block;font-size:12px;color:#afc1cf;margin-top:4px}
+.live-artists p {padding:15px 10px 0;margin-top:auto;color:#aac0cb;line-height:1.8;font-size:13px}
+.live-artists p svg {display:block;color:#a5cdbb;margin-bottom:9px}
+.live-main,.live-thread,.live-discussion:not([hidden]) {display:flex;flex-direction:column}
+.live-main.mode-rewards .club {overflow-y:auto;overscroll-behavior:contain}
+.live-discussion,.live-thread,.live-feed {flex:1}
+.live-head,.live-hint,.live-compose>div,.club-cover,.club-row,.live-task {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.live-head {padding:18px 24px;border-bottom:1px solid #c2dfe124;flex-shrink:0}
+.live-person {text-align:left;gap:14px}
+.live-person strong {font-size:17px;font-weight:500}
+.live-person strong svg {margin-left:5px;vertical-align:middle;color:#accbd6}
+.live-person small:before {content:"";display:inline-block;width:6px;height:6px;background:#e9b77c;border-radius:50%;margin-right:6px}
+.live-person .live-ok:before {background:#90dac2;box-shadow:0 0 9px #89e9b688}
+.live-switch {color:#f3d4af;background:#f8c5830b;border:1px solid #dfb17e45;border-radius:24px;padding:10px 15px;font-size:14px}
+.live-switch b {font-weight:600;border-left:1px solid #f3d4af55;padding-left:10px}
+.live-task {background:linear-gradient(100deg,#41716f42,#55779220);padding:12px 24px;color:#b9e7d8;font-size:13px}
+.live-task strong {margin-right:auto;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.live-task span {font-size:12px;flex-shrink:0}
+.live-filters {font-size:13px;padding:10px 22px;border-bottom:1px solid var(--line)}
+.live-filters label {flex:1;min-width:0;color:#b2c5d3}
+.live-filters input,.live-compose textarea,.club-new input {background:#0b152169;color:#eaf4fa;border:1px solid #b6cfe033;border-radius:12px;padding:10px;width:100%}
+.live-filters button {white-space:nowrap;border-radius:12px;padding:8px;border:1px solid transparent}
+.live-feed {overflow:auto;overscroll-behavior:contain;padding:14px 26px;scrollbar-color:#738ea26e transparent}
+.live-empty,.live-intro {display:grid;align-content:center;justify-items:center;height:100%;gap:9px;color:#bbccd9;text-align:center}
+.live-empty svg,.live-intro svg {color:#8fc8c6}
+.live-intro {padding:30px}
+.live-older {margin:0 auto 20px;display:block;font-size:13px;color:#b2d4dc}
+.live-feed article {display:flex;flex-direction:column;align-items:flex-start;margin:10px 0 17px;gap:7px}
+.live-feed article.live-own {align-items:flex-end}
+.live-feed article p {white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(82%,640px);line-height:1.7;padding:10px 15px;background:#243748;border-radius:4px 17px 17px 17px;font-size:15px}
+.live-feed article.live-own p {background:linear-gradient(130deg,#335354,#294453);border-radius:17px 4px 17px 17px;color:#effaf8}
+.live-meta,.live-meta strong,.live-hint,.live-meta span {font-size:12px;color:#a4bacb;font-weight:400}
+.live-meta strong {font-size:13px;color:#dfebf0}
+.live-meta span {color:#efcca1;gap:4px}
+.live-compose {padding:14px 22px;border-top:1px solid #d7eff327}
+.live-compose textarea {min-width:0;resize:none;padding:12px 16px;font-size:15px;line-height:1.6}
+.live-compose textarea::placeholder,.live-filters input::placeholder {color:#93a8b9}
+.live-compose .button {flex-shrink:0}
+.live-compose .live-hint {margin-top:8px}
+.live-alert {color:#ffd4b2;background:#d5855b1a;padding:8px 14px;font-size:13px}
+.live-alert button {margin-left:10px;text-decoration:underline}
+.club {padding:22px 26px 36px;overflow-wrap:anywhere}
+.club-cover {padding:24px;border-radius:18px;background:radial-gradient(ellipse at top right,#39696e9e,transparent 79%),#243549;border:1px solid #b3dbdb33}
+.club-cover h2 {margin:8px 0;font-size:24px}
+.club small,.club code {color:#b0c5d4;font-size:13px}
+.club-cover small {color:#b7e4d9}
+.club p {color:#acc1cf;font-size:13px;line-height:1.7}
+.club-balance {flex-shrink:0;color:#f8d6ae;min-width:90px}
+.club-balance strong {font-size:38px;font-weight:500}
+.club-balance span {font-size:16px}
+.club-heading {justify-content:space-between;margin:25px 0 10px}
+.club-heading h3 {font-size:18px;flex-shrink:0}
+.club-grid,.club-stats,.club-new,.club-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.club-grid article,.club-stats>div,.club-row {display:flex;align-items:center;gap:12px;padding:15px 16px;border-radius:16px;border:1px solid #afcbd72b;background:#d0eeee05;flex-wrap:wrap}
+.club-grid article>div:first-of-type {flex:1;min-width:105px}
+.club-grid strong,.club-row strong {font-weight:500;font-size:15px}
+.club-grid article>svg,.club-stats svg,.club-row b {color:#a1d6c9}
+.club-token {width:42px;height:42px;justify-content:center;background:#eab6781f;border:1px solid #dab08829;border-radius:12px;color:#efcd9f}
+.club-perk+.club-perk .club-token {background:#a08ad61f;border-color:#b5a0d536;color:#c5b7ea}
+.club-note {padding:10px 0}
+.club .button {min-height:36px;padding:9px 14px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.club .button:disabled {opacity:.66}
+.club-row {border-width:0 0 1px;background:none;border-radius:0;padding:14px 0}
+.club-row code {font-size:12px;color:#dbbf94}
+.club-stats {grid-template-columns:repeat(5,minmax(0,1fr));margin:18px 0}
+.club-stats>div {flex-direction:column;gap:6px}
+.club-stats strong {font-size:24px}
+.club-stats span {font-size:13px;color:#afc4d1}
+.club-new {grid-template-columns:1fr;margin-top:16px}
+.club-fields {display:flex}
+.club-new label {font-size:14px;display:grid;gap:6px;flex:1;min-width:0}
+.club-new label:first-child:not(:only-child) {flex:2}
+.membership-perks.surface {padding:22px;margin-bottom:20px}
+.club-links {flex-wrap:wrap;margin:14px 0}
+@media(max-width:1060px){.fan-layout {grid-template-columns:195px minmax(0,1fr)}.club-grid {grid-template-columns:1fr}.live-artists {padding:18px 8px}.club {padding:16px}}
+@media(max-width:760px){
+  .fan-layout {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:9px}
+  .live-layout .surface {border-radius:18px}
+  .live-artists {padding:4px 6px;flex-direction:row;gap:3px;overflow-x:auto}
+  .live-artists h1,.live-artists small,.live-artists p,.live-person strong svg,.live-compose button span {display:none}
+  .live-artists button {flex:1;justify-content:center;border-radius:14px;padding:7px 4px;font-size:13px;gap:6px;white-space:nowrap}
+  .live-layout .portrait {width:34px;height:34px}
+  .live-artists .portrait {width:26px;height:26px}
+  .live-person {gap:8px}
+  .live-head {padding:12px;gap:6px}
+  .live-person strong {font-size:15px}
+  .live-switch {gap:5px;padding:9px 10px;font-size:13px}
+  .live-switch b {padding-left:6px}
+  .live-task {gap:6px;padding:10px 12px;font-size:12px}
+  .live-feed {padding:12px}
+  .live-compose {padding:10px}
+  .live-compose .button {min-width:42px;padding:9px 12px}
+  .live-compose textarea {font-size:16px;padding:8px 10px}
+  .live-hint,.live-meta,.live-meta span {font-size:11px}
+  .live-filters {padding:7px 10px;gap:5px}
+  .live-filters button {font-size:12px;padding:6px}
+  .live-filters label svg {display:none}
+  .live-filters input {padding:8px;font-size:12px}
+  .club {padding:12px 12px 22px}
+  .club-cover {padding:16px;gap:10px;flex-wrap:wrap}
+  .club-cover h2 {font-size:19px}
+  .club-balance {min-width:65px}
+  .club-balance strong {font-size:29px}
+  .club-grid article {padding:12px;gap:9px}
+  .club-grid {gap:8px}
+  .club-heading small,.club p,.club small,.club-stats span {font-size:12px}
+  .club-heading h3 {font-size:16px}
+  .club-stats {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .club-stats>div {padding:10px 4px}
+  .club-fields {gap:6px;flex-wrap:wrap}
+  .club-new label:first-child:not(:only-child) {flex-basis:100%}
+  .owner-layout .mode-chat {height:calc(100dvh - 260px);min-height:435px}
+  .live-gate {padding:26px;margin-top:5vh}
+}
+@media(max-width:370px){.live-artists .portrait,.live-switch svg,.live-task svg {display:none}.live-hint {font-size:10px}}

@@ -4,8 +4,15 @@ import type { Overview } from '../../../shared/workspace.js';
 // Each feature PR adds an entry. Describe the user-visible change before the implementation.
 const releases: Overview['releases'] = [
   {
+    date: '2026-12-30', title: '留言能累點，點數能換藝人福利',
+    branch: 'feat/live-chat-rewards',
+    business: '粉絲能私下留言給藝人，收到全員廣播，還能靠簽到和首次留言換拍立得或活動入場券。各藝人自己訂任務點數和名額，領取時可核銷。管理者能比較各場活動的參與和兌換情形。這次先開放本機體驗，不收款、不寄送實物。',
+    system: '文字訊息會存進資料庫，雙方不用重整就能看到。粉絲看不到別人的留言，管理中心只統計數量。每位藝人的點數分開記帳，重試不重複發點，也不會多兌出最後一份福利。訂閱還沒啟用，YouTube 互動不發點。',
+    steps: '用不同瀏覽器分別登入兩位粉絲和一位創作者。粉絲留言後，確認只有本人和創作者看得到，再試全員廣播。用同一位粉絲簽到、兌換，請創作者在工作室核銷。回管理中心看「活動數據」。',
+  },
+  {
     date: '2026-12-30', title: '改版後，大家從同一個版本驗收',
-    branch: 'chore/release-workflow',
+    branch: 'chore/release-workflow', commit: 'cd49f90d5ed274710df06a49e3412f9029e075fe',
     business: '過去不同功能可能留在不同分支，驗收時容易漏看。現在登入、會員方案和管理中心都在主線，團隊可以用同一份內容示範。每次交付也會附上修改摘要與時間。',
     system: '每次改版從最新的主線開始。測試通過後，開發者建立合併請求（PR），核對內容後合併到 main，再把本機同步到相同版本。這個流程不會自動部署到正式網站。',
     steps: '從管理中心查看本次開發日誌，再對照交付報告中的 PR 連結。打開 GitHub，確認合併目標是 main，且合併紀錄和報告中的版本號一致。',
@@ -33,6 +40,19 @@ export async function overview(db: Pool): Promise<Overview> {
     ARRAY(SELECT jsonb_build_object('id', c.id, 'name', c.name, 'prices',
       ARRAY(SELECT amount_twd FROM catalog.public_plans WHERE creator_id=c.id ORDER BY display_order))
       FROM catalog.public_creators c ORDER BY c.featured_order, c.id) AS creators,
+    ARRAY(SELECT jsonb_build_object(
+      'id', c.id, 'name', c.name, 'campaign', k.title,
+      'messages', (SELECT count(*) FROM community.messages WHERE creator_id=c.id AND audience='private'),
+      'participants', totals.participants, 'credits', totals.credits, 'claimed', totals.claimed,
+      'pending', (SELECT count(*) FROM community.ledger l
+        LEFT JOIN community.fulfillments f ON f.redemption_id=l.id
+        WHERE l.creator_id=c.id AND l.reason='redemption' AND f.redemption_id IS NULL))
+      FROM catalog.public_creators c
+      LEFT JOIN community.campaigns k ON k.creator_id=c.id AND k.closed_at IS NULL
+      CROSS JOIN LATERAL (
+        SELECT count(DISTINCT fan_id) AS participants, COALESCE(sum(amount) FILTER (WHERE amount>0),0) AS credits,
+          count(*) FILTER (WHERE amount<0) AS claimed FROM community.ledger WHERE campaign_id=k.id
+      ) totals ORDER BY c.featured_order, c.id) AS community,
     (SELECT count(*)::int FROM catalog.publication_log) AS publications,
     ARRAY(SELECT jsonb_build_object('id', l.id, 'actor', a.username, 'creator', c.name,
       'time', l.published_at, 'changes', l.changes)

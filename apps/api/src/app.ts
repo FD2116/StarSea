@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import type { Pool } from 'pg';
 import { problem, registerAccess } from './access.js';
+import { RoomError } from './community-store.js';
 import { z } from 'zod';
 import { filters, getCreator, listCreators, type Database } from './catalog.js';
 
@@ -15,6 +16,7 @@ export function createApp(db: Database, writer: Pool, logging = false) {
   });
   app.setNotFoundHandler((_, reply) => problem(reply, 404, 'NOT_FOUND', '找不到資源'));
   app.setErrorHandler((error, request, reply) => {
+    if (error instanceof RoomError) return problem(reply, error.status, 'ROOM_ERROR', error.message);
     const status = (error as { statusCode?: number }).statusCode;
     if (status && status >= 400 && status < 500) return problem(reply, status, 'INVALID_REQUEST', '請求內容有誤。');
     const code = (error as { code?: string }).code;
@@ -30,6 +32,7 @@ export function createApp(db: Database, writer: Pool, logging = false) {
   app.get('/health/ready', async () => {
     await db.query('SELECT 1 FROM catalog.public_creators, catalog.public_plans LIMIT 0');
     await writer.query('SELECT 1 FROM identity.accounts, identity.sessions, catalog.publication_log LIMIT 0');
+    await writer.query('SELECT 1 FROM community.messages, community.passes, community.ledger LIMIT 0');
     return { status: 'ok', database: 'postgresql' };
   });
   app.get('/v1/creators', async (request, reply) => {

@@ -35,6 +35,10 @@ export type Update = z.infer<typeof updateSchema>;
 export type Overview = {
   accounts: { role: Account['role']; count: number }[];
   creators: { id: string; name: string; prices: number[] }[];
+  community: {
+    id: string; name: string; campaign: string | null; messages: number;
+    participants: number; credits: number; claimed: number; pending: number;
+  }[];
   publications: number;
   recent: { id: string; actor: string; creator: string; time: string; changes: string[] }[];
   releases: {

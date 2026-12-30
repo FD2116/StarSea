@@ -1,0 +1,180 @@
+import { randomUUID } from 'node:crypto';
+import type { Pool, PoolClient } from 'pg';
+import type { Account } from '../../../shared/workspace.js';
+import type { CampaignInput, HistoryPage, Room } from '../../../shared/community.js';
+
+export type Viewer = { user: Account; artist: string; owner: boolean; since: string | null };
+export class RoomError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+export async function authorize(db: Pool | PoolClient, user: Account | null, artist: string): Promise<Viewer> {
+  if (!user) throw new RoomError(401, '請先登入。');
+  const owner = user.role === 'creator' && user.creatorId === artist;
+  if (owner || user.role === 'fan') {
+    // Keep PostgreSQL microseconds at the start of a grant. JS Date would round down.
+    const { rows } = await db.query(`SELECT p.valid_from::text FROM catalog.public_creators c
+      LEFT JOIN community.passes p ON p.creator_id=c.id AND p.fan_id=$2
+        AND p.enabled AND p.valid_from <= now() AND (p.valid_until IS NULL OR p.valid_until > now())
+      WHERE c.id=$1 AND ($3 OR p.fan_id IS NOT NULL)`, [artist, user.id, owner]);
+    if (rows.length) return { user, artist, owner, since: rows[0].valid_from };
+  }
+  throw new RoomError(403, '這個帳號沒有此聊天室的權限。');
+}
+
+// All writes for a creator share one transaction lock. It also orders chat and point events.
+export async function transact<T>(pool: Pool, artist: string, action: (db: PoolClient) => Promise<T>): Promise<T> {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 3))', [artist]);
+    const result = await action(db);
+    await db.query('COMMIT');
+    return result;
+  } catch (error) {
+    await db.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { db.release(); }
+}
+
+export async function history(db: PoolClient, v: Viewer, before?: string): Promise<HistoryPage> {
+  // The cursor and the returned rows use exactly the same visibility predicate.
+  const { rows } = await db.query(`WITH visible AS NOT MATERIALIZED (
+      SELECT * FROM community.messages WHERE creator_id=$1 AND
+        ($2 OR (sent_at >= $3 AND (sender_id=$4 OR audience='broadcast')))
+    )
+    SELECT m.id, a.display_name AS name, m.body AS text, m.audience='broadcast' AS broadcast, m.sent_at AS time
+    FROM visible m JOIN identity.accounts a ON a.id=m.sender_id
+    WHERE $5::uuid IS NULL OR m.ordinal < (SELECT ordinal FROM visible WHERE id=$5)
+    ORDER BY m.ordinal DESC LIMIT 51`, [v.artist, v.owner, v.since, v.user.id, before ?? null]);
+  return { messages: rows.slice(0, 50).reverse(), more: rows.length > 50 };
+}
+
+export async function getRules(db: PoolClient, artist: string) {
+  const { rows } = await db.query('SELECT enabled,terms AS words FROM community.moderation WHERE creator_id=$1', [artist]);
+  return rows[0] as {enabled: boolean; words: string[]} ?? { enabled: true, words: [] };
+}
+
+async function current(db: PoolClient, artist: string) {
+  const { rows } = await db.query(`SELECT id,title,started_at AS "startedAt",check_in AS "checkIn",
+    first_message AS "firstMessage" FROM community.campaigns WHERE creator_id=$1 AND closed_at IS NULL`, [artist]);
+  return rows[0] ?? null;
+}
+
+const today = "(now() AT TIME ZONE 'Asia/Taipei')::date::text";
+
+export async function readRoom(db: PoolClient, v: Viewer): Promise<Room> {
+  const { artist, owner, user } = v;
+  const campaign = await current(db, artist);
+  const id = campaign?.id ?? null;
+  if (campaign) {
+    campaign.perks = (await db.query(`SELECT p.id,p.label,p.cost,p.stock,p.stock-count(l.id)::int AS left,
+      count(l.id) FILTER (WHERE l.fan_id=$2)>0 AS claimed
+      FROM community.perks p LEFT JOIN community.ledger l ON l.perk_id=p.id
+      WHERE p.campaign_id=$1 GROUP BY p.id ORDER BY p.cost DESC,p.label`, [id, user.id])).rows;
+  }
+  const receipts = (await db.query(`SELECT l.id,l.label,l.created_at AS time,-l.amount AS amount,
+      f.fulfilled_at AS fulfilled, a.display_name AS name
+    FROM community.ledger l JOIN identity.accounts a ON a.id=l.fan_id
+    LEFT JOIN community.fulfillments f ON f.redemption_id=l.id
+    WHERE l.creator_id=$1 AND l.reason='redemption' AND ($2 OR l.fan_id=$3)
+    ORDER BY f.fulfilled_at IS NOT NULL,l.created_at DESC`, [artist, owner, user.id])).rows;
+  let stats = null, wallet = null;
+  if (owner) {
+    stats = (await db.query(`SELECT count(DISTINCT fan_id)::int AS participants,
+      COALESCE(sum(amount) FILTER(WHERE amount>0),0)::int AS credits,
+      count(*) FILTER(WHERE amount<0)::int AS claimed,
+      (SELECT count(*)::int FROM community.messages WHERE creator_id=$1 AND audience='private') AS messages,
+      (SELECT count(*)::int FROM community.passes p JOIN identity.accounts a ON a.id=p.fan_id
+       WHERE p.creator_id=$1 AND p.enabled AND a.enabled AND p.valid_from<=now()
+         AND (p.valid_until IS NULL OR p.valid_until>now())) AS fans
+      FROM community.ledger WHERE creator_id=$1 AND campaign_id=$2`, [artist, id])).rows[0];
+  } else {
+    wallet = (await db.query(`SELECT COALESCE(sum(amount),0)::int AS balance,
+      count(*) FILTER (WHERE event_key='day:' || $3::text || ':' || ${today})>0 AS "checkedIn",
+      count(*) FILTER (WHERE event_key='first:' || $3::text)>0 AS chatted,
+      ARRAY(SELECT jsonb_build_object('id',id,'time',created_at,'label',label,'amount',amount)
+        FROM community.ledger WHERE creator_id=$1 AND fan_id=$2 ORDER BY created_at DESC LIMIT 30) AS entries
+      FROM community.ledger WHERE creator_id=$1 AND fan_id=$2`, [artist, user.id, id])).rows[0];
+  }
+  return { viewer: user.id, historyFrom: v.since, ...await history(db,v), campaign, wallet, stats, receipts };
+}
+
+async function awardTask(db: PoolClient, v: Viewer, task: 'check_in'|'first_message', expected?: string) {
+  const c = await current(db, v.artist);
+  if (expected && c?.id !== expected) throw new RoomError(409, '活動已變更，請重新整理。');
+  if (!c) return 0;
+  const check = task === 'check_in';
+  const result = await db.query(`INSERT INTO community.ledger
+    (creator_id,fan_id,campaign_id,event_key,reason,amount,label)
+    VALUES ($1,$2,$3::uuid,CASE WHEN $4='check_in' THEN 'day:' || $3::uuid::text || ':' || ${today}
+      ELSE 'first:' || $3::uuid::text END,$4,$5,$6)
+    ON CONFLICT (creator_id,fan_id,event_key) DO NOTHING RETURNING amount`,
+  [v.artist,v.user.id,c.id,task,check ? c.checkIn : c.firstMessage,c.title + (check ? ' · 每日簽到' : ' · 首次留言')]);
+  return result.rows[0]?.amount ?? 0;
+}
+
+export async function checkIn(db: PoolClient, v: Viewer, campaignId: string) {
+  return { points: await awardTask(db,v,'check_in',campaignId) };
+}
+
+const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+
+export async function send(db: PoolClient, v: Viewer, input: { clientId: string; text: string }) {
+  const { artist,owner,user } = v;
+  const existing = (await db.query(`SELECT id,body FROM community.messages
+    WHERE creator_id=$1 AND sender_id=$2 AND client_id=$3`, [artist,user.id,input.clientId])).rows[0];
+  if (existing) {
+    if (existing.body !== input.text) throw new RoomError(409, '這次送出的內容不一致。');
+    return { id: existing.id, points: 0 };
+  }
+  if (!owner) {
+    const rules = await getRules(db,artist);
+    if (rules.enabled && rules.words.some(word => normalize(input.text).includes(normalize(word)))) {
+      throw new RoomError(422, '這則訊息包含聊天室限制的詞語，請修改後再傳送。');
+    }
+  }
+  const { rows } = await db.query(`INSERT INTO community.messages (creator_id,sender_id,audience,client_id,body)
+    VALUES ($1,$2,$3,$4,$5) RETURNING id`, [artist,user.id,owner ? 'broadcast' : 'private',input.clientId,input.text]);
+  return { id: rows[0].id, points: owner ? 0 : await awardTask(db,v,'first_message') };
+}
+
+export async function redeem(db: PoolClient, v: Viewer, perkId: string) {
+  const { rows: [gift] } = await db.query(`SELECT p.*, c.title,
+    (SELECT count(*) FROM community.ledger WHERE perk_id=p.id)::int AS used,
+    (SELECT COALESCE(sum(amount),0) FROM community.ledger WHERE creator_id=$1 AND fan_id=$2)::int AS balance,
+    (SELECT id FROM community.ledger WHERE perk_id=p.id AND fan_id=$2) AS receipt
+    FROM community.perks p JOIN community.campaigns c ON c.id=p.campaign_id
+    WHERE c.creator_id=$1 AND p.id=$3 AND c.closed_at IS NULL`, [v.artist,v.user.id,perkId]);
+  if (!gift) throw new RoomError(409, '這項福利已無法兌換。');
+  if (gift.receipt) return { id: gift.receipt };
+  if (gift.used >= gift.stock) throw new RoomError(409, '已兌換完畢。');
+  if (gift.balance < gift.cost) throw new RoomError(409, '點數不足，先完成活動任務吧。');
+  const id = randomUUID();
+  await db.query(`INSERT INTO community.ledger
+    (id,creator_id,fan_id,campaign_id,perk_id,reason,event_key,amount,label)
+    VALUES ($1,$2,$3,$4,$5,'redemption',$6,$7,$8)`,
+  [id,v.artist,v.user.id,gift.campaign_id,perkId,'redeem:'+perkId,-gift.cost,gift.title + ' · ' + gift.label]);
+  return { id };
+}
+
+export async function fulfill(db: PoolClient, v: Viewer, id: string) {
+  const { rows } = await db.query(`SELECT fan_id FROM community.ledger
+    WHERE id=$1 AND creator_id=$2 AND reason='redemption'`, [id,v.artist]);
+  if (!rows.length) throw new RoomError(404, '找不到這筆兌換。');
+  await db.query(`INSERT INTO community.fulfillments (redemption_id,actor_id)
+    VALUES ($1,$2) ON CONFLICT DO NOTHING`, [id,v.user.id]);
+  return rows[0].fan_id as string;
+}
+
+export async function startCampaign(db: PoolClient, artist: string, data: CampaignInput) {
+  if (await current(db,artist)) throw new RoomError(409, '請先結束目前活動。');
+  const { rows: [campaign] } = await db.query(`INSERT INTO community.campaigns
+    (creator_id,title,check_in,first_message) VALUES ($1,$2,$3,$4) RETURNING id`,
+  [artist,data.title,data.checkIn,data.firstMessage]);
+  for (const perk of data.perks) {
+    await db.query(`INSERT INTO community.perks (campaign_id,label,cost,stock) VALUES ($1,$2,$3,$4)`,
+      [campaign.id,perk.label,perk.cost,perk.stock]);
+  }
+  return campaign;
+}

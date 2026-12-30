@@ -3,10 +3,11 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Client, Pool } from 'pg';
 import { seedAccounts } from '../db/identity.js';
+import { verifyCommunity } from './community.js';
 import type { Overview, Update, Workspace } from '../shared/workspace.js';
 
 export async function verifyAccess(app: FastifyInstance, owner: Client, writer: Pool, artist: string, other: string) {
-  const passwords = Object.fromEntries(['fan', 'admin', 'mio', 'nagi', 'yuzu'].map(name => [name, randomUUID()]));
+  const passwords = Object.fromEntries(['fan', 'fan2', 'admin', 'mio', 'nagi', 'yuzu'].map(name => [name, randomUUID()]));
   await seedAccounts(owner, passwords);
   await seedAccounts(owner, passwords);
   const profile = '/v1/studio/' + artist;
@@ -67,12 +68,15 @@ export async function verifyAccess(app: FastifyInstance, owner: Client, writer: 
   const overview: Overview = (await call('GET', admin, 200, staff)).json();
   assert.equal(overview.publications, 1);
   assert.equal(overview.recent[0].actor, 'mio');
-  assert.equal(overview.accounts.reduce((n, role) => n + role.count, 0), 5);
+  assert.equal(overview.accounts.reduce((n, role) => n + role.count, 0), 6);
   assert.ok(overview.releases[0].business && overview.releases[0].system);
   const permissions = await writer.query(`SELECT has_table_privilege('identity.accounts','UPDATE') AS roles,
     has_table_privilege('catalog.plan_versions','DELETE') AS history,
     has_table_privilege('catalog.publication_log','UPDATE') AS audit`);
   assert.deepEqual(permissions.rows[0], { roles: false, history: false, audit: false });
+  await verifyCommunity(app, owner, writer, artist, other, {
+    fan: visitor, admin: staff, mio: creator, fan2: await signIn('fan2'), nagi: await signIn('nagi'),
+  });
   await owner.query("UPDATE identity.accounts SET enabled=false WHERE username='mio'");
   await call('GET', profile, 401, creator);
   await owner.query("UPDATE identity.sessions SET expires_at=now() WHERE account_id IN (SELECT id FROM identity.accounts WHERE role='admin')");
