@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import type { Attachment } from './media.js';
 
 const text = (limit: number) => z.string().trim().min(1).max(limit).refine(s => !s.includes('\0'));
 export const messageInput = z.strictObject({ clientId: z.uuid(), text: text(500) });
+export const mediaFields = messageInput.extend({ text: z.string().trim().max(500).refine(s => !s.includes('\0')).default('') });
 export const checkInInput = z.strictObject({ campaignId: z.uuid() });
 export const redeemInput = z.strictObject({ perkId: z.uuid() });
 export const fulfillInput = z.strictObject({ redemptionId: z.uuid() });
@@ -17,6 +19,7 @@ export const campaignInput = z.strictObject({
 export type CampaignInput = z.infer<typeof campaignInput>;
 export type Message = {
   id: string; name: string; text: string; broadcast: boolean; time: string;
+  attachments: Attachment[];
 };
 export type HistoryPage = { messages: Message[]; more: boolean };
 export type Receipt = {

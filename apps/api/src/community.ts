@@ -1,16 +1,19 @@
 import { PassThrough } from 'node:stream';
+import multipart from '@fastify/multipart';
+import { parseUpload, serveMedia } from './chat-media.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import type { Account } from '../../../shared/workspace.js';
 import { campaignInput, checkInInput, fulfillInput, messageInput, moderationInput, redeemInput } from '../../../shared/community.js';
-import { authorize, checkIn, fulfill, getRules, history, readRoom, redeem, RoomError, send, startCampaign, transact, type Viewer } from './community-store.js';
+import { authorize, checkIn, fulfill, getMedia, getRules, history, readRoom, redeem, RoomError, send, startCampaign, transact, type Viewer } from './community-store.js';
 
 type Context = { Params: { creatorId: string } };
 type Request = FastifyRequest<Context>;
 type Resolve = (request: FastifyRequest, db?: Pool | PoolClient) => Promise<Account | null>;
 
 export function registerCommunity(app: FastifyInstance, pool: Pool, resolve: Resolve) {
+  app.register(multipart);
   const root = '/v1/rooms/:creatorId';
   const listeners = new Set<{ view: Viewer; stream: PassThrough }>();
   const notify = (artist: string, target?: string) => {
@@ -42,7 +45,7 @@ export function registerCommunity(app: FastifyInstance, pool: Pool, resolve: Res
     if (!parsed.success) throw new RoomError(400, '請確認欄位長度、點數及數量。');
     return parsed.data;
   }
-  const read = (handler: (db: PoolClient, v: Viewer, req: Request) => Promise<unknown>) => async (req: Request) => {
+  const read = <T>(handler: (db: PoolClient, v: Viewer, req: Request) => Promise<T>) => async (req: Request) => {
     const db = await pool.connect();
     try {
       await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
@@ -55,6 +58,11 @@ export function registerCommunity(app: FastifyInstance, pool: Pool, resolve: Res
     } finally { db.release(); }
   };
   app.get<Context>(root, read((db, v) => readRoom(db,v)));
+  app.get<{ Params: Context['Params'] & { mediaId:string } }>(root + '/media/:mediaId', async (req,reply) => {
+    const mediaId = parse(z.uuid(),req.params.mediaId);
+    const file = await read((db,v) => getMedia(db,v,mediaId))(req);
+    return serveMedia(reply,file,req.headers.range);
+  });
   app.get<Context>(root + '/history', read((db, v, req) =>
     history(db,v,parse(z.strictObject({ before: z.uuid() }),req.query).before)));
   app.get<Context>(root + '/moderation', read(async (db,v) => {
@@ -96,9 +104,18 @@ export function registerCommunity(app: FastifyInstance, pool: Pool, resolve: Res
       notify(artist,target);
       return result;
     };
-  app.post<Context>(root + '/messages', write('both', async (db,v,body) => ({
-    result: await send(db,v,parse(messageInput,body)), target: v.owner ? undefined : v.user.id,
-  })));
+  app.post<Context>(root + '/messages', async req => {
+    const artist = roomId(req);
+    // Reject unauthorized uploads before reading files. Decode outside the transaction lock.
+    if (req.isMultipart()) await view(req,pool);
+    const input = req.isMultipart() ? await parseUpload(req) : parse(messageInput,req.body);
+    const { result, target } = await transact(pool,artist,async db => {
+      const v = await view(req,db);
+      return { result:await send(db,v,input), target:v.owner ? undefined : v.user.id };
+    });
+    notify(artist,target);
+    return result;
+  });
   app.post<Context>(root + '/check-in', write('fan', async (db,v,body) => ({
     result: await checkIn(db,v,parse(checkInInput,body).campaignId), target: v.user.id,
   })));

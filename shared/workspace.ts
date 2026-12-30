@@ -32,7 +32,12 @@ export const workspaceSchema = z.object({
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
 export type Update = z.infer<typeof updateSchema>;
+export type Feature = {
+  role: Account['role']; group: string; name: string; status: 'live' | 'demo' | 'pending';
+  path: string; check: string; next: string;
+};
 export type Overview = {
+  inventory: Feature[];
   accounts: { role: Account['role']; count: number }[];
   creators: { id: string; name: string; prices: number[] }[];
   community: {

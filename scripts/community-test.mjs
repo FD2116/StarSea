@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { checkMedia } from './media-test.mjs';
 
 // Separate cookie jars. Only use the temporary preview database and its disposable accounts.
 export async function checkCommunity(url, passwords, owner) {
-  const browser = await chromium.launch({ executablePath: process.env.STARSEA_TEST_BROWSER });
+  const browser = await chromium.launch({
+    executablePath: process.env.STARSEA_TEST_BROWSER, args:['--use-fake-device-for-media-stream'],
+  });
   const errors = [];
   const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
   const login = async name => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });
+    await page.context().grantPermissions(['microphone'], {origin:url});
     page.setDefaultTimeout(12000);
     page.on('pageerror', err => errors.push(err.message));
     await page.goto(url);
@@ -100,16 +104,17 @@ export async function checkCommunity(url, passwords, owner) {
     await a.getByText(/已核銷/).waitFor();
     await button(a,'回到聊天室').click();
     await delivered(a,'甲的心情 🌊');
+    const mediaURLs = await checkMedia(a,b,creator,admin);
     // A stream event cannot bypass the next authenticated read, even for an open tab.
     await owner.query(`UPDATE community.passes SET enabled=false
       WHERE fan_id=(SELECT id FROM identity.accounts WHERE username='fan')
         AND creator_id=(SELECT id FROM catalog.creators WHERE slug='mio')`);
-    await button(creator,'回到聊天室').click();
     await send(creator,'撤銷後的廣播',true);
     await delivered(creator,'撤銷後的廣播');
     await a.getByRole('alert').waitFor({timeout:6000});
     assert.equal(await a.locator('.live-feed').count(),0);
     assert.equal(await a.getByLabel('回覆創作者').count(),0);
+    for (const url of mediaURLs) assert.equal((await a.request.get(url)).status(),403);
     assert.deepEqual(errors,[]);
     console.log('PASS: private fan chat, live broadcast, reconnect, revocation, moderation, tasks, redemption, fulfillment, campaigns, admin totals and mobile.');
   } finally { await browser.close(); }

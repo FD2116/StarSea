@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Gift, LockKeyhole, MessageCircle, Radio, Search, Send, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Check, Gift, MessageCircle, Radio, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { portraitStyle, type Creator } from './discoveryData';
 import type { Account } from '../shared/workspace';
 import type { HistoryPage, Message, Room } from '../shared/community';
 import Activities from './Activities';
+import { ChatComposer, ChatMedia } from './ChatMedia';
 import { useRoom, dateLabel, type RoomClient } from './useRoom';
 import './live-room.css';
 
@@ -20,9 +21,7 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
 }) {
   const publish = tab === 'publish';
   const owner = !!room.stats;
-  const [text, setText] = useState('');
   const [error, setError] = useState('');
-  const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState(false);
   const [search, setSearch] = useState('');
@@ -30,8 +29,6 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
   const feed = useRef<HTMLDivElement>(null);
   const bottom = useRef(true);
   const previousHeight = useRef(0);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const retry = useRef<{clientId:string; text:string}>();
   const messages = [...(extra?.messages ?? []),...room.messages];
   const visible = messages.filter(m => !(filter && m.broadcast) &&
     (m.name+m.text).toLowerCase().includes(search.trim().toLowerCase()));
@@ -55,6 +52,7 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
   const earlier = async () => {
     if (!messages.length || loading) return;
     setLoading(true);
+    setError('');
     try {
       const page = await client.request<HistoryPage>('/history?before=' + messages[0].id);
       previousHeight.current = feed.current?.scrollHeight ?? 0;
@@ -62,26 +60,9 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
     } catch (err) { setError((err as Error).message); }
     finally { setLoading(false); }
   };
-  const submit = async () => {
-    if (!text.trim() || sending) return;
-    setSending(true);
-    setError('');
-    if (retry.current?.text !== text.trim()) retry.current = { clientId:crypto.randomUUID(), text:text.trim() };
-    try {
-      const result = await client.act('/messages',retry.current);
-      retry.current = undefined;
-      setText('');
-      setFilter(false);
-      setSearch('');
-      bottom.current = true;
-      if (result.points) notice('首次留言任務完成，獲得 ' + result.points + ' 點！');
-      if (publish) { notice('已發布到日常聊天室。'); sent(); }
-    } catch (err) { setError((err as Error).message); }
-    finally { setSending(false); input.current?.focus(); }
-  };
   return <div className={'live-thread' + (publish?' live-publish':'')}>
     {publish ? <div className="live-intro"><Radio/><h2>給所有會員的日常</h2>
-      <p>文字發布後會存進{creator.name}的聊天室，所有有權限的粉絲都看得到。</p></div> :
+      <p>文字、圖片與語音發布後會存進{creator.name}的聊天室，所有有權限的粉絲都看得到。</p></div> :
       <>
         {owner && <div className="live-filters">
           <button aria-pressed={filter} onClick={() => setFilter(value => !value)}>{filter?'顯示全部':'只看粉絲'}</button>
@@ -101,22 +82,23 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
               <div className="live-meta"><strong>{own?'你':item.name}</strong>
                 {item.broadcast && <span><Radio size={12}/>全員廣播</span>}
                 <time title={new Date(item.time).toLocaleString('zh-TW')}>{dateLabel(item.time)}</time></div>
-              <p>{item.text}</p>
+              {item.text && <p>{item.text}</p>}
+              {item.attachments.map(file => <ChatMedia key={file.id} artist={creator.id} file={file}
+                author={own?'你':item.name}/>)}
             </article>;
           })}
         </div>
       </>}
-    <form className="live-compose" onSubmit={e => {e.preventDefault();void submit();}}>
-      <div><textarea aria-label={owner?'傳送給所有會員':'回覆創作者'} maxLength={500} rows={publish?6:2}
-        placeholder={owner?'給所有會員的訊息…':'想對'+creator.name+'說點什麼？'} value={text} readOnly={sending}
-        ref={input} onChange={e=>{setText(e.target.value);setError('');}}
-        onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void submit();}}}/>
-        <button className="button primary" aria-label={owner?'送出給所有會員':'送出留言'} disabled={!text.trim()||sending}>
-          <Send size={16}/><span>{sending?'送出中':publish?'發布':'送出'}</span></button></div>
-      {error && <p className="live-alert" role="alert">{error}</p>}
-      <div className="live-hint"><span>{owner?<Radio size={13}/>:<LockKeyhole size={13}/>}
-        {owner?'統一廣播給所有會員':user.displayName+' · 只有你和創作者可見'}</span><span>{text.length} / 500</span></div>
-    </form>
+    {error && <p className="live-alert" role="alert">{error}</p>}
+    <ChatComposer act={client.act} owner={owner} sender={user.displayName} artist={creator.name}
+      publish={publish} hidden={tab==='rewards'} sent={points => {
+        setFilter(false);
+        setSearch('');
+        bottom.current = true;
+        if (points) notice('首次留言任務完成，獲得 ' + points + ' 點！');
+        if (publish) { notice('已發布到日常聊天室。'); sent(); }
+        if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+      }}/>
   </div>;
 }
 

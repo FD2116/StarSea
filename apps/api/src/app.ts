@@ -32,7 +32,7 @@ export function createApp(db: Database, writer: Pool, logging = false) {
   app.get('/health/ready', async () => {
     await db.query('SELECT 1 FROM catalog.public_creators, catalog.public_plans LIMIT 0');
     await writer.query('SELECT 1 FROM identity.accounts, identity.sessions, catalog.publication_log LIMIT 0');
-    await writer.query('SELECT 1 FROM community.messages, community.passes, community.ledger LIMIT 0');
+    await writer.query('SELECT 1 FROM community.messages, community.attachments, community.passes, community.ledger LIMIT 0');
     return { status: 'ok', database: 'postgresql' };
   });
   app.get('/v1/creators', async (request, reply) => {

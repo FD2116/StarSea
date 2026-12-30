@@ -1,11 +1,19 @@
 import type { Pool } from 'pg';
 import type { Overview } from '../../../shared/workspace.js';
+import { inventory } from './inventory.js';
 
 // Each feature PR adds an entry. Describe the user-visible change before the implementation.
 const releases: Overview['releases'] = [
   {
+    date: '2026-12-31', title: '聊天室能傳照片和語音，管理中心能查每一項功能',
+    branch: 'feat/chat-media-inventory',
+    business: '粉絲可以分享照片、錄下想說的話，藝人也能用聲音和圖片向全體會員問候。重開頁面還能回看和播放。共同創業者可以用功能盤點比較三種角色能做什麼、哪些只能展示，以及下一步可以改善什麼。',
+    system: '附件和訊息一起寫入資料庫，每次讀圖或播放都要重新檢查登入與聊天室權限。圖片轉檔後保存，錄音最多一分鐘。盤點依本版功能整理，管理者可篩選與匯出，無法看到私人訊息或附件。付款及正式訂閱仍未啟用。',
+    steps: '用兩位粉絲和一位藝人分別登入。粉絲傳圖和錄音，確認另一位粉絲看不到。藝人廣播後，兩位粉絲重新整理並試播。最後用管理者登入「功能盤點」，選角色、搜尋「語音」並匯出比對。',
+  },
+  {
     date: '2026-12-30', title: '留言能累點，點數能換藝人福利',
-    branch: 'feat/live-chat-rewards',
+    branch: 'feat/live-chat-rewards', commit: 'b36693a39a4cbe0ae1602ca7fea134979af48e08',
     business: '粉絲能私下留言給藝人，收到全員廣播，還能靠簽到和首次留言換拍立得或活動入場券。各藝人自己訂任務點數和名額，領取時可核銷。管理者能比較各場活動的參與和兌換情形。這次先開放本機體驗，不收款、不寄送實物。',
     system: '文字訊息會存進資料庫，雙方不用重整就能看到。粉絲看不到別人的留言，管理中心只統計數量。每位藝人的點數分開記帳，重試不重複發點，也不會多兌出最後一份福利。訂閱還沒啟用，YouTube 互動不發點。',
     steps: '用不同瀏覽器分別登入兩位粉絲和一位創作者。粉絲留言後，確認只有本人和創作者看得到，再試全員廣播。用同一位粉絲簽到、兌換，請創作者在工作室核銷。回管理中心看「活動數據」。',
@@ -59,5 +67,5 @@ export async function overview(db: Pool): Promise<Overview> {
       FROM catalog.publication_log l JOIN identity.accounts a ON a.id=l.actor_id
       LEFT JOIN catalog.public_creators c ON c.id=l.creator_id
       ORDER BY l.published_at DESC, l.id LIMIT 30) AS recent`);
-  return { ...result, releases };
+  return { ...result, releases, inventory };
 }
