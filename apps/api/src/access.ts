@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
+import { registerCommunity } from './community.js';
 import { z } from 'zod';
 import { type Account, updateSchema } from '../../../shared/workspace.js';
 import { verifyPassword } from './password.js';
@@ -36,14 +37,16 @@ export function registerAccess(app: FastifyInstance, pool: Pool) {
     }
   });
 
-  async function account(request: FastifyRequest): Promise<Account | null> {
+  async function account(request: FastifyRequest, db: Pool | PoolClient = pool): Promise<Account | null> {
     const token = request.cookies[key];
     if (!token) return null;
-    const { rows } = await pool.query(`SELECT ${fields} FROM identity.sessions s
+    const { rows } = await db.query(`SELECT ${fields} FROM identity.sessions s
       JOIN identity.accounts a ON a.id=s.account_id
       WHERE s.token_hash=$1 AND s.expires_at>now() AND a.enabled`, [tokenHash(token)]);
     return rows[0] ?? null;
   }
+
+  registerCommunity(app,pool,account);
 
   // The local API only listens on loopback. Bound parallel password work and attempts per minute.
   let windowEnd = 0, attempts = 0, pending = 0;

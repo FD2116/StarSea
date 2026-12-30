@@ -3,6 +3,7 @@ import { preview } from 'vite';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { checkIdentity } from './identity-test.mjs';
+import { checkCommunity } from './community-test.mjs';
 import { createApp } from '../apps/api/dist/apps/api/src/app.js';
 import { databaseUrl, writerUrl } from '../apps/api/dist/apps/api/src/config.js';
 import { checkLocalDb, ownerUrl, migrate, grantReader, seedCatalog } from '../apps/api/dist/db/catalog.js';
@@ -17,7 +18,7 @@ const maintenance = new pg.Client({ connectionString: sources[0].href });
 const temp = 'starsea_test_' + randomUUID().replaceAll('-', '');
 for (const source of sources) source.pathname = '/' + temp;
 const [owner, db, writer] = sources.map(source => new pg.Pool({ connectionString: source.href, connectionTimeoutMillis: 3000 }));
-const passwords = Object.fromEntries(['fan', 'admin', 'mio', 'nagi', 'yuzu'].map(name => [name, randomUUID()]));
+const passwords = Object.fromEntries(['fan', 'fan2', 'admin', 'mio', 'nagi', 'yuzu'].map(name => [name, randomUUID()]));
 const api = createApp(db, writer);
 let site;
 let created = false;
@@ -43,6 +44,7 @@ try {
   process.env.STARSEA_TEST_URL = 'http://127.0.0.1:' + site.httpServer.address().port + '/';
   await import('./catalog-test.mjs');
   await checkIdentity(process.env.STARSEA_TEST_URL, passwords);
+  await checkCommunity(process.env.STARSEA_TEST_URL, passwords, owner);
 } finally {
   if (site) await site.close();
   await api.close();

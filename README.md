@@ -2,9 +2,9 @@
 
 VTuber 日常互動與會員關係經營平台。第一階段已將三位創作者的公開資料與九個會員方案接上 PostgreSQL。React 前端透過 Fastify API 讀取目錄，支援探索、藝人介紹與方案翻頁。
 
-**第二階段已開放本機登入與創作者發布。** 創作者能儲存自己的標題、介紹與會員方案。管理者可以查看公開目錄、帳號數、發布紀錄及開發日誌。訂閱、付款、聊天室及交易報表仍供展示。
+第二階段開放本機登入、創作者發布及管理中心。**第三階段已接通即時文字聊天室、每位藝人的活動、任務、累點、兌換和核銷。** 管理者可核對實際活動數據和開發日誌。訂閱、付款及交易報表仍供展示。
 
-詳見[本機啟動與公開目錄](docs/CATALOG.md)及[帳號、工作室與管理中心驗收](docs/IDENTITY.md)。啟動後從本機 `.starsea/accounts.txt` 取得測試帳密，請勿分享該檔。
+詳見[本機啟動與公開目錄](docs/CATALOG.md)、[帳號、工作室與管理中心](docs/IDENTITY.md)及[聊天室與活動驗收](docs/COMMUNITY.md)。啟動後從本機 `.starsea/accounts.txt` 取得測試帳密，請勿分享該檔。
 
 ## 第一次接手
 
@@ -63,17 +63,17 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
-也可以設定 `STARSEA_TEST_BROWSER` 環境變數，指向已安裝的 Chrome／Chromium 執行檔。測試會驗證訂閱展示、聊天室訊息、創作者廣播、禁忌詞及重新整理後重設；這些檢查不等於後端、金流或正式資安測試。Linux 執行環境另需備妥 Chromium 系統依賴。
+也可以設定 `STARSEA_TEST_BROWSER` 環境變數，指向已安裝的 Chrome／Chromium 執行檔。Linux 環境另需 Chromium 系統依賴。`test:smoke` 只檢查離線展示。連接本機 PostgreSQL 後執行 `npm run verify`，會在獨立測試庫驗證登入、發布、聊天室隔離、跨瀏覽器即時更新、點數與福利。
 
 ## 產品範圍
 
 | 視角 | 目前可展示內容 |
 | --- | --- |
-| 粉絲 | 多維分類探索、近期熱度、藝人簡介、會員翻頁方案、訂閱確認／取消／恢復、個人聊天室、文字／圖片／語音樣式附件 |
-| 創作者 | 所有會員訊息集中於單一聊天室、對所有會員廣播、發布日常與預覽、禁忌詞、自訂會員分級、工作室示意數據 |
-| 平台操作者 | 創作者與交易示意資料、檢舉處理狀態、CSV 匯出等管理畫面 |
+| 粉絲 | 探索、藝人簡介、會員方案、訂閱展示、私人留言、參加藝人活動、兌換與查詢點數 |
+| 創作者 | 閱讀粉絲留言、廣播文字、設定禁忌詞與會員分級、管理活動和福利核銷 |
+| 平台操作者 | 帳號及方案統計、活動數據、發布紀錄、開發日誌、獨立的營運示範 |
 
-創作者以一對多的方式傳送訊息，沒有逐一私訊回覆功能；粉絲視角只呈現自己與創作者的對話。目前這項隔離由同一個前端程式篩選資料，正式系統需另建服務端授權。
+創作者以一對多的方式廣播。伺服器只讓粉絲讀取授權期間自己的留言與藝人廣播。管理者只能看統計。圖片和語音樣式保留在離線展示中。
 
 三位虛構藝人的會員月費依序為：星野澪 150／300／450 元、森野凪 120／280／520 元、日向柚 180／360／680 元。價格與名稱可在創作者設定中調整，不是固定的商業收費承諾。
 
@@ -91,7 +91,9 @@ npm run test:smoke
 | `src/ArtistCard.tsx`、`ArtistLogo.tsx` | 藝人展示與識別動畫 |
 | `src/DiscoveryFilters.tsx`、`discoveryData.ts`、`Rankings.tsx` | 分類探索與示範熱度排行 |
 | `src/MembershipBook.tsx`、`membership.ts` | 會員翻頁、方案資料與禁忌詞比對 |
-| `src/CreatorChat.tsx`、`MessageComposer.tsx`、`MessageContent.tsx` | 訊息串、附件編輯與呈現 |
+| `src/LiveRoom.tsx`、`useRoom.ts`、`Activities.tsx` | 即時聊天室、會員任務與福利兌換 |
+| `apps/api/src/community.ts`、`community-store.ts`、`membership-events.ts` | 聊天室權限、資料交易、事件通知與會員串接入口 |
+| `src/CreatorChat.tsx`、`MessageComposer.tsx`、`MessageContent.tsx` | 離線訊息串、附件編輯與呈現 |
 | `src/CreatorSettings.tsx` | 禁忌詞與會員分級編輯 |
 | `src/GlassSelect.tsx`、`Atmosphere.tsx`、`*.css` | 選單、背景、版面及互動樣式 |
 | `public/` | favicon 與原創示範角色圖 |

@@ -3,7 +3,7 @@ import { Activity, ArrowUpRight, BookOpen, Coins, GitBranch, Layers3, RefreshCw,
 import type { Overview } from '../shared/workspace';
 import { api, roleName } from './Account';
 
-const tabs = ['公開目錄', '發布紀錄', '開發日誌', '營運示範'] as const;
+const tabs = ['公開目錄', '活動數據', '發布紀錄', '開發日誌', '營運示範'] as const;
 const repo = 'https://github.com/FD2116/StarSea';
 const timestamp = new Intl.DateTimeFormat('zh-TW', {
   timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit', year: 'numeric',
@@ -72,6 +72,15 @@ export default function AdminCenter({ demo }: { demo: ReactNode }) {
         <button className="text-button" onClick={() => openTab('開發日誌')}>看這次改了什麼 <ArrowUpRight size={15}/></button>
       </aside>
     </div>}
+    {tab === '活動數據' && <section className="surface ops-panel ops-community">
+      <h2>聊天室與會員活動</h2>
+      <p>參與人數、發點與兌換只計算進行中的活動。粉絲留言和待核銷數量包含歷次活動，不顯示私人內容。</p>
+      {data.community.map(item => <div key={item.id} className="ops-artist">
+        <strong>{item.name} · {item.campaign ?? '目前沒有活動'}</strong>
+        <div><span>粉絲留言 {item.messages} 則</span><span>參與 {item.participants} 人</span>
+          <span>發放 {item.credits} 點</span><span>兌換 {item.claimed} 筆</span><span>待核銷 {item.pending} 筆</span></div>
+      </div>)}
+    </section>}
     {tab === '發布紀錄' && <section className="surface ops-panel">
       <h2>創作者發布紀錄</h2><p>顯示最近 30 筆成功發布的內容。時間以台灣時間顯示。</p>
       {!data.recent.length && <p className="ops-empty">還沒有發布紀錄。創作者儲存第一筆修改後，這裡就會顯示帳號、時間和改動內容。</p>}

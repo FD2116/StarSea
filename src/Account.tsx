@@ -19,7 +19,7 @@ export async function api<T>(path: string, method = 'GET', payload?: unknown): P
 }
 
 function resetSession(user: Account | null) {
-  window.location.hash = user?.role === 'creator' ? 'studio' : user?.role === 'admin' ? 'admin' : 'discover';
+  window.location.hash = user?.role === 'creator' ? 'studio' : user?.role === 'admin' ? 'admin' : user?.role === 'fan' ? 'chat' : 'discover';
   window.location.reload();
 }
 
@@ -70,7 +70,7 @@ export function LoginForm() {
     }
   }
   return <form className="account-form" onSubmit={submit}>
-    <p>創作者可更新自己的公開資料與會員方案。管理者可查看平台數據和開發日誌。</p>
+    <p>粉絲可留言、累點和兌換福利。創作者可以廣播、管理活動和會員方案。管理者可查看統計與開發日誌。</p>
     <label>帳號<input name="username" required maxLength={64} autoComplete="username" placeholder="輸入帳號" /></label>
     <label>密碼<input name="password" required maxLength={256} type="password" autoComplete="current-password" placeholder="輸入密碼" /></label>
     {error && <p role="alert" className="composer-error">{error}</p>}
