@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Client, Pool } from 'pg';
 import type { HistoryPage, Room } from '../shared/community.js';
 import { recordVerifiedMembership } from '../apps/api/src/membership-events.js';
+import { verifyMedia } from './chat-media.js';
 
 export async function verifyCommunity(app: FastifyInstance, owner: Client, writer: Pool,
   artist: string, other: string, cookies: Record<string,string>) {
@@ -96,14 +97,17 @@ export async function verifyCommunity(app: FastifyInstance, owner: Client, write
   const older = await request('fan','/history?before='+last.messages[0].id) as HistoryPage;
   assert.deepEqual(older.messages.map(m=>m.text),[msg.text,'公開廣播','留言1']);
   assert.equal((await request('fan2','/history?before='+last.messages[0].id)).messages.length,0);
+  const verifyNoMedia = await verifyMedia(app,artist,other,cookies,get);
   // A new access window starts one microsecond after the last message.
   await owner.query(`UPDATE community.passes SET valid_from=(
     SELECT max(sent_at) + interval '1 microsecond' FROM community.messages WHERE creator_id=$2
   ) WHERE fan_id=$1 AND creator_id=$2`, [fanId,artist]);
   assert.deepEqual((await get('fan')).messages,[]);
+  await verifyNoMedia(404);
   assert.deepEqual((await request('fan','/history?before='+last.messages[0].id)).messages,[]);
   await owner.query('UPDATE community.passes SET enabled=false WHERE fan_id=$1 AND creator_id=$2',[fanId,artist]);
   await request('fan','',undefined,403);
   await request('fan','/messages',msg,403);
   await request('fan','/events',undefined,403);
+  await verifyNoMedia(403);
 }

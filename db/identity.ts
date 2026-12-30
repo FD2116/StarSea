@@ -21,7 +21,7 @@ export async function grantWriter(client: Client) {
     GRANT SELECT, INSERT ON catalog.plan_versions, catalog.publication_log TO starsea_writer;
     GRANT USAGE ON SCHEMA community TO starsea_writer;
     GRANT SELECT ON community.passes TO starsea_writer;
-    GRANT SELECT, INSERT ON community.messages, community.campaigns, community.perks,
+    GRANT SELECT, INSERT ON community.messages, community.attachments, community.campaigns, community.perks,
       community.ledger, community.fulfillments, community.membership_events, community.moderation TO starsea_writer;
     GRANT UPDATE (closed_at) ON community.campaigns TO starsea_writer;
     GRANT UPDATE (enabled, terms) ON community.moderation TO starsea_writer`);

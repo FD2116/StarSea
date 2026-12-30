@@ -2,7 +2,7 @@
 
 VTuber 日常互動與會員關係經營平台。第一階段已將三位創作者的公開資料與九個會員方案接上 PostgreSQL。React 前端透過 Fastify API 讀取目錄，支援探索、藝人介紹與方案翻頁。
 
-第二階段開放本機登入、創作者發布及管理中心。**第三階段已接通即時文字聊天室、每位藝人的活動、任務、累點、兌換和核銷。** 管理者可核對實際活動數據和開發日誌。訂閱、付款及交易報表仍供展示。
+第二階段開放本機登入、創作者發布及管理中心。**第三階段已接通即時文字、圖片與語音聊天室，以及每位藝人的活動、任務、累點、兌換和核銷。** 管理者可核對活動數據、開發日誌及[分角色功能盤點](docs/CHAT_MEDIA.md)。訂閱、付款及交易報表仍供展示。
 
 詳見[本機啟動與公開目錄](docs/CATALOG.md)、[帳號、工作室與管理中心](docs/IDENTITY.md)及[聊天室與活動驗收](docs/COMMUNITY.md)。啟動後從本機 `.starsea/accounts.txt` 取得測試帳密，請勿分享該檔。
 
@@ -45,7 +45,7 @@ npm run preview
 | `npm run dev:windows` | 啟動 Windows 原生 PostgreSQL、目錄 API 與前端 |
 | `npm run dev:api`、`npm run dev` | 分別啟動 API 與前端開發伺服器 |
 | `npm run build` | 型別檢查並建置 API 與前端 |
-| `npm run verify` | 建置、PostgreSQL 整合測試、瀏覽器目錄驗收與離線測試 |
+| `npm run verify` | 建置、PostgreSQL 整合測試、跨帳號訊息與附件、功能盤點、瀏覽器及離線測試 |
 | `npm run preview` | 本機預覽 `dist/` |
 | `npm run export:preview` | 建置後輸出可雙擊開啟的單檔展示 HTML |
 | `npm run test:smoke` | 重建離線展示並執行主要 UI 路徑檢查 |
@@ -73,7 +73,7 @@ npm run test:smoke
 | 創作者 | 閱讀粉絲留言、廣播文字、設定禁忌詞與會員分級、管理活動和福利核銷 |
 | 平台操作者 | 帳號及方案統計、活動數據、發布紀錄、開發日誌、獨立的營運示範 |
 
-創作者以一對多的方式廣播。伺服器只讓粉絲讀取授權期間自己的留言與藝人廣播。管理者只能看統計。圖片和語音樣式保留在離線展示中。
+創作者以一對多的方式廣播。伺服器只讓粉絲讀取授權期間自己的留言與藝人廣播。管理者只能看統計。API Demo 支援實際選圖、錄音、試聽與回放。離線版維持示範素材。
 
 三位虛構藝人的會員月費依序為：星野澪 150／300／450 元、森野凪 120／280／520 元、日向柚 180／360／680 元。價格與名稱可在創作者設定中調整，不是固定的商業收費承諾。
 
@@ -92,6 +92,8 @@ npm run test:smoke
 | `src/DiscoveryFilters.tsx`、`discoveryData.ts`、`Rankings.tsx` | 分類探索與示範熱度排行 |
 | `src/MembershipBook.tsx`、`membership.ts` | 會員翻頁、方案資料與禁忌詞比對 |
 | `src/LiveRoom.tsx`、`useRoom.ts`、`Activities.tsx` | 即時聊天室、會員任務與福利兌換 |
+| `src/ChatMedia.tsx`、`useVoice.ts`、`apps/api/src/chat-media.ts` | 圖片和語音輸入、回放、上傳驗證與授權讀取 |
+| `src/FeatureInventory.tsx`、`apps/api/src/inventory.ts` | 管理中心功能盤點、驗收說明與 CSV |
 | `apps/api/src/community.ts`、`community-store.ts`、`membership-events.ts` | 聊天室權限、資料交易、事件通知與會員串接入口 |
 | `src/CreatorChat.tsx`、`MessageComposer.tsx`、`MessageContent.tsx` | 離線訊息串、附件編輯與呈現 |
 | `src/CreatorSettings.tsx` | 禁忌詞與會員分級編輯 |

@@ -16,11 +16,14 @@ export function useRoom(user: Account, artist: string) {
 
   const request = useCallback(async <T,>(suffix: string, data?: object): Promise<T> => {
     let response;
+    const form = data instanceof FormData;
     try {
       response = await fetch(path + suffix, {
         method: data ? 'POST' : 'GET',
-        headers: { 'X-StarSea-Viewer': user.id, ...(data && { 'Content-Type':'application/json', 'X-StarSea-Action':'1' }) },
-        cache:'no-store', signal: AbortSignal.timeout(15000), body: data ? JSON.stringify(data) : undefined,
+        headers: { 'X-StarSea-Viewer': user.id, ...(data && { 'X-StarSea-Action':'1' }),
+          ...(data && !form && { 'Content-Type':'application/json' }) },
+        cache:'no-store', signal:AbortSignal.timeout(form ? 60000 : 15000),
+        body:form ? data : data ? JSON.stringify(data) : undefined,
       });
     } catch { throw new Error('連線中斷，請稍後再試。'); }
     const body = await response.json().catch(() => null);

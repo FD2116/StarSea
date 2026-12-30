@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 // Only called with the throwaway accounts and isolated preview in test-preview.mjs.
@@ -50,7 +51,7 @@ export async function checkIdentity(url, passwords) {
     const overview = page.waitForResponse(r => r.url().endsWith('/v1/admin/overview') && r.ok());
     await login('admin');
     await page.getByRole('heading', { name: '平台管理中心' }).waitFor();
-    const { releases } = await (await overview).json();
+    const { releases,inventory } = await (await overview).json();
     assert.equal(await page.locator('.ops-artist').count(), 3);
     await page.getByRole('button', { name: /發布紀錄/ }).click();
     await page.getByText(/月費從 150 元改為 188 元/).waitFor();
@@ -59,6 +60,7 @@ export async function checkIdentity(url, passwords) {
     assert.equal(await entries.count(), releases.length);
     assert.ok(releases.some(entry => entry.branch === 'chore/release-workflow'));
     assert.ok(releases.some(entry => entry.branch === 'feat/identity-studio-admin'));
+    assert.ok(releases.some(entry => entry.branch === 'feat/chat-media-inventory'));
     for (const [index, release] of releases.entries()) {
       const entry = entries.nth(index);
       assert.equal(await entry.locator('h2').innerText(), release.title);
@@ -66,7 +68,44 @@ export async function checkIdentity(url, passwords) {
       assert.ok(details.every(value => value.trim().length > 0));
       assert.deepEqual(await entry.locator('.ops-impact p, .ops-check p').allTextContents(), details);
     }
+    await button('功能盤點').click();
+    const region = page.getByRole('region',{name:'API Demo 功能盤點'});
+    const filter = name => region.getByRole('button',{name,exact:true});
+    const rows = region.locator('details');
+    assert.equal(await rows.count(),inventory.length);
+    for (const entry of inventory) {
+      assert.ok([entry.name,entry.group,entry.path,entry.check,entry.next].every(s => s.trim().length));
+    }
+    for (const [name,role] of [['粉絲','fan'],['藝人','creator'],['管理者','admin']]) {
+      await filter(name).click();
+      const count = inventory.filter(item => item.role===role).length;
+      assert.ok(count > 0);
+      assert.equal(await rows.count(),count);
+    }
+    await filter('粉絲').click();
+    await region.getByLabel('功能大分類').selectOption({label:'聊天室'});
+    await filter('可實測').click();
+    await region.getByLabel('搜尋功能盤點').fill('錄音');
+    assert.equal(await rows.count(),1);
+    await rows.locator('summary').click();
+    await region.getByText(/允許麥克風/).waitFor();
+    const downloaded = page.waitForEvent('download');
+    await filter('匯出篩選結果 CSV').click();
+    const csv = await readFile(await (await downloaded).path(),'utf8');
+    assert.equal(csv.split('\r\n').length,2);
+    assert.match(csv,/錄音、試聽與語音回放/);
+    assert.ok(!csv.includes('正式付款'));
+    await filter('尚未開放').click();
+    await region.getByText(/沒有符合的功能/).waitFor();
+    await filter('清除篩選').click();
+    await filter('僅展示').click();
+    assert.equal(await rows.count(),inventory.filter(item => item.status==='demo').length);
+    await filter('清除篩選').click();
+    await filter('展開驗收細節').click();
+    assert.equal(await region.locator('details[open]').count(),inventory.length);
     await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await region.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    console.log('PASS: admin inventory roles, categories, status, search, details, CSV and mobile.');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await button('營運示範').click();
     await button('訂閱與付款').click();

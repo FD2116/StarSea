@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { Account } from '../../../shared/workspace.js';
 import type { CampaignInput, HistoryPage, Room } from '../../../shared/community.js';
+import type { Outgoing } from './chat-media.js';
 
 export type Viewer = { user: Account; artist: string; owner: boolean; since: string | null };
 export class RoomError extends Error {
@@ -37,16 +38,30 @@ export async function transact<T>(pool: Pool, artist: string, action: (db: PoolC
   } finally { db.release(); }
 }
 
+// History, cursors and downloads must all have the same visibility predicate.
+const visible = `WITH visible AS NOT MATERIALIZED (
+    SELECT * FROM community.messages WHERE creator_id=$1 AND
+      ($2 OR (sent_at >= $3 AND (sender_id=$4 OR audience='broadcast')))
+  )`;
+const scope = (v: Viewer) => [v.artist, v.owner, v.since, v.user.id];
+
+export async function getMedia(db: PoolClient, v: Viewer, id: string) {
+  const { rows } = await db.query<{ kind:string; content:Buffer }>(`${visible}
+    SELECT f.kind, f.content FROM community.attachments f JOIN visible m ON m.id=f.message_id
+    WHERE f.id=$5`, [...scope(v),id]);
+  if (!rows.length) throw new RoomError(404, '找不到附件。');
+  return rows[0];
+}
+
 export async function history(db: PoolClient, v: Viewer, before?: string): Promise<HistoryPage> {
-  // The cursor and the returned rows use exactly the same visibility predicate.
-  const { rows } = await db.query(`WITH visible AS NOT MATERIALIZED (
-      SELECT * FROM community.messages WHERE creator_id=$1 AND
-        ($2 OR (sent_at >= $3 AND (sender_id=$4 OR audience='broadcast')))
-    )
-    SELECT m.id, a.display_name AS name, m.body AS text, m.audience='broadcast' AS broadcast, m.sent_at AS time
+  const { rows } = await db.query(`${visible}
+    SELECT m.id, a.display_name AS name, m.body AS text, m.audience='broadcast' AS broadcast, m.sent_at AS time,
+      ARRAY(SELECT jsonb_strip_nulls(jsonb_build_object('id',f.id,'kind',f.kind,'width',f.width,
+        'height',f.height,'durationMs',f.duration_ms)) FROM community.attachments f
+        WHERE f.message_id=m.id ORDER BY f.kind) AS attachments
     FROM visible m JOIN identity.accounts a ON a.id=m.sender_id
     WHERE $5::uuid IS NULL OR m.ordinal < (SELECT ordinal FROM visible WHERE id=$5)
-    ORDER BY m.ordinal DESC LIMIT 51`, [v.artist, v.owner, v.since, v.user.id, before ?? null]);
+    ORDER BY m.ordinal DESC LIMIT 51`, [...scope(v), before ?? null]);
   return { messages: rows.slice(0, 50).reverse(), more: rows.length > 50 };
 }
 
@@ -120,12 +135,15 @@ export async function checkIn(db: PoolClient, v: Viewer, campaignId: string) {
 
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 
-export async function send(db: PoolClient, v: Viewer, input: { clientId: string; text: string }) {
+export async function send(db: PoolClient, v: Viewer, input: Outgoing) {
   const { artist,owner,user } = v;
-  const existing = (await db.query(`SELECT id,body FROM community.messages
+  const fingerprint = input.fingerprint ?? null;
+  const existing = (await db.query(`SELECT id,body,media_fingerprint FROM community.messages
     WHERE creator_id=$1 AND sender_id=$2 AND client_id=$3`, [artist,user.id,input.clientId])).rows[0];
   if (existing) {
-    if (existing.body !== input.text) throw new RoomError(409, '這次送出的內容不一致。');
+    if (existing.body !== input.text || existing.media_fingerprint !== fingerprint) {
+      throw new RoomError(409, '這次送出的內容不一致。');
+    }
     return { id: existing.id, points: 0 };
   }
   if (!owner) {
@@ -134,8 +152,16 @@ export async function send(db: PoolClient, v: Viewer, input: { clientId: string;
       throw new RoomError(422, '這則訊息包含聊天室限制的詞語，請修改後再傳送。');
     }
   }
-  const { rows } = await db.query(`INSERT INTO community.messages (creator_id,sender_id,audience,client_id,body)
-    VALUES ($1,$2,$3,$4,$5) RETURNING id`, [artist,user.id,owner ? 'broadcast' : 'private',input.clientId,input.text]);
+  const { rows } = await db.query(`INSERT INTO community.messages
+    (creator_id,sender_id,audience,client_id,body,media_fingerprint)
+    VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+  [artist,user.id,owner ? 'broadcast' : 'private',input.clientId,input.text,fingerprint]);
+  for (const file of input.attachments ?? []) {
+    await db.query(`INSERT INTO community.attachments (message_id,kind,content,width,height,duration_ms)
+      VALUES ($1,$2,$3,$4,$5,$6)`, [rows[0].id,file.kind,file.content,
+      file.kind === 'image' ? file.width : null,file.kind === 'image' ? file.height : null,
+      file.kind === 'voice' ? file.durationMs : null]);
+  }
   return { id: rows[0].id, points: owner ? 0 : await awardTask(db,v,'first_message') };
 }
 
