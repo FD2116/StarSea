@@ -5,25 +5,29 @@ const messages = page => page.locator('.live-feed article');
 const uploads = page => messages(page).filter({has:page.locator('.media-sound')});
 
 async function play(audio) {
-  await audio.waitFor();
-  const elapsed = await audio.evaluate(async el => {
-    el.muted = true;
-    await el.play();
-    await new Promise((resolve,reject) => {
-      const deadline = setTimeout(() => reject(new Error('playback stalled')),5000);
-      const done = () => {
-        if (el.currentTime <= 0) return;
-        clearTimeout(deadline);
-        el.removeEventListener('timeupdate',done);
-        resolve();
-      };
-      el.addEventListener('timeupdate',done);
-    });
-    el.pause();
-    el.muted = false;
-    return el.currentTime;
+  await audio.waitFor({state:'attached'});
+  const player = audio.locator('..');
+  // Observe PCM at the playback output. A moving playhead alone cannot verify sound.
+  await audio.evaluate(async el => {
+    const context = new AudioContext();
+    await context.resume();
+    const meter = context.createAnalyser();
+    context.createMediaElementSource(el).connect(meter).connect(context.destination);
+    const values = new Float32Array(meter.fftSize);
+    const interval = setInterval(() => {
+      meter.getFloatTimeDomainData(values);
+      if (values.some(value => Math.abs(value)>0.001)) el.dataset.signal='yes';
+    },15);
+    el.stopMeter = () => {clearInterval(interval); void context.close();};
   });
-  assert.ok(elapsed > 0);
+  await player.locator('.voice-play').click();
+  await player.locator('audio[data-signal="yes"]').waitFor({state:'attached', timeout:6500});
+  assert.ok(await audio.evaluate(el => el.currentTime>0 && !el.muted && el.volume>0));
+  if (await audio.evaluate(el => !el.paused)) await player.locator('.voice-play').click();
+  await player.locator('.voice-speed').click();
+  assert.equal(await audio.evaluate(el => el.playbackRate),1.5);
+  await player.getByRole('slider').press('Home');
+  await audio.evaluate(el => el.stopMeter());
 }
 
 async function mediaMessage(page, owner) {
@@ -33,6 +37,32 @@ async function mediaMessage(page, owner) {
   if (!owner) {
     await button(page,'移除圖片').click();
     await input.setInputFiles('public/assets/creators.png');
+    const count = await messages(page).count();
+    await button(page,'測試麥克風').click();
+    await page.locator('.media-recording').getByText(/有收音/).waitFor();
+    await page.locator('.media-recording time').filter({hasText:/00:0[1-4]/}).waitFor();
+    if (process.env.STARSEA_TEST_SCREENSHOTS==='1') await page.screenshot({path:'artifacts/StarSea-mic-test.png'});
+    await button(page,'停止錄音').click();
+    await play(page.locator('.media-draft-sound audio'));
+    assert.ok(await button(page,'送出留言').isDisabled());
+    await button(page,'結束測試').click();
+    assert.equal(await messages(page).count(),count);
+    // A disabled input track must not leave an apparently playable silent draft.
+    await page.evaluate(() => {
+      const devices = navigator.mediaDevices;
+      const get = devices.getUserMedia.bind(devices);
+      devices.getUserMedia=async options => {
+        devices.getUserMedia=get;
+        const silent = await get(options);
+        silent.getAudioTracks()[0].enabled=false;
+        return silent;
+      };
+    });
+    await button(page,'開始錄音').click();
+    await page.locator('.media-recording').getByText(/音量偏低/).waitFor();
+    await button(page,'停止錄音').click();
+    await page.getByText(/沒有錄到聲音/).waitFor();
+    assert.equal(await page.locator('.media-draft-sound').count(),0);
     await button(page,'開始錄音').click();
     await button(page,'停止錄音').waitFor();
     await button(page,'取消錄音').click();
@@ -42,7 +72,7 @@ async function mediaMessage(page, owner) {
   await button(page,'開始錄音').click();
   await page.locator('.media-recording time').filter({hasText:/00:0[1-9]/}).waitFor();
   await button(page,'停止錄音').click();
-  await play(page.getByLabel('試聽錄音'));
+  await play(page.locator('.media-draft-sound audio'));
   assert.ok(await page.locator('.live-compose').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   if (owner) await page.getByLabel('傳送給所有會員',{exact:true}).fill('圖片和語音廣播');
   const response = page.waitForResponse(r => r.url().endsWith('/messages') && r.request().method()==='POST');
@@ -68,6 +98,7 @@ export async function checkMedia(a,b,creator,admin) {
   await b.getByRole('navigation',{name:'切換聊天室'}).getByRole('button',{name:/星野澪/}).click();
   await b.locator('.live-ok').waitFor();
   await mediaMessage(a,false);
+  await creator.locator('.media-sound .signal-bars i').first().waitFor();
   const privateURLs = await checkFiles(uploads(creator).first());
   const sound = await (await creator.request.get(privateURLs[1])).body();
   assert.equal(sound.subarray(0,4).toString(),'RIFF');

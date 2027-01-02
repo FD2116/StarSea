@@ -29,7 +29,8 @@ try {
     await card.click();
     const book = page.getByRole('region', { name: '會員分級方案' });
     await book.waitFor();
-    assert.ok((await page.locator('.about-creator').textContent()).includes(intro));
+    if (intro) assert.ok((await page.locator('.about-creator').textContent()).includes(intro));
+    else assert.equal(await page.locator('.about-creator').count(),0);
     for (const [j, plan] of plans.entries()) {
       if (j) await book.getByRole('button', { name: '下一個會員等級' }).click();
       assert.equal(await book.locator('h3').innerText(), plan.name);

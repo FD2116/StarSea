@@ -16,7 +16,7 @@ export function createApp(db: Database, writer: Pool, logging = false) {
   });
   app.setNotFoundHandler((_, reply) => problem(reply, 404, 'NOT_FOUND', '找不到資源'));
   app.setErrorHandler((error, request, reply) => {
-    if (error instanceof RoomError) return problem(reply, error.status, 'ROOM_ERROR', error.message);
+    if (error instanceof RoomError) return problem(reply,error.status,error.code,error.message);
     const status = (error as { statusCode?: number }).statusCode;
     if (status && status >= 400 && status < 500) return problem(reply, status, 'INVALID_REQUEST', '請求內容有誤。');
     const code = (error as { code?: string }).code;
@@ -30,10 +30,20 @@ export function createApp(db: Database, writer: Pool, logging = false) {
 
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async () => {
-    await db.query('SELECT 1 FROM catalog.public_creators, catalog.public_plans LIMIT 0');
+    await db.query('SELECT c.board FROM catalog.public_creators c, catalog.public_plans, catalog.public_avatars LIMIT 0');
     await writer.query('SELECT 1 FROM identity.accounts, identity.sessions, catalog.publication_log LIMIT 0');
-    await writer.query('SELECT 1 FROM community.messages, community.attachments, community.passes, community.ledger LIMIT 0');
+    await writer.query(`SELECT p.plan_id,m.recalled_at FROM community.messages m, community.attachments,
+      community.passes p, community.ledger, community.message_preferences LIMIT 0`);
     return { status: 'ok', database: 'postgresql' };
+  });
+  app.get<{Params:{creatorId:string; version:string}}>('/v1/creators/:creatorId/avatar/:version', async (request,reply) => {
+    const {creatorId,version} = request.params;
+    if (!z.uuid().safeParse(creatorId).success || !z.uuid().safeParse(version).success) {
+      return problem(reply,400,'INVALID_ID','頭像代碼有誤');
+    }
+    const {rows} = await db.query('SELECT avatar FROM catalog.public_avatars WHERE id=$1 AND avatar_id=$2',[creatorId,version]);
+    if (!rows.length) return problem(reply,404,'NOT_FOUND','找不到頭像');
+    return reply.type('image/webp').header('x-content-type-options','nosniff').send(rows[0].avatar);
   });
   app.get('/v1/creators', async (request, reply) => {
     const query = filters.safeParse(request.query);

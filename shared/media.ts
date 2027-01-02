@@ -6,7 +6,18 @@ export const minSamples = sampleRate / 4;
 
 export type Attachment =
   | { id: string; kind: 'image'; width: number; height: number }
-  | { id: string; kind: 'voice'; durationMs: number };
+  | { id: string; kind: 'voice'; durationMs: number; peaks?: number[] };
+
+// 48 peak amplitudes from the actual mono PCM, in time order.
+export function waveform(pcm: DataView) {
+  const samples = pcm.byteLength / 2;
+  const bins = new Array<number>(48).fill(0);
+  for (let i=0; i<samples; i++) {
+    const index = Math.floor(i*48/samples);
+    bins[index] = Math.max(bins[index], Math.abs(pcm.getInt16(i*2,true)));
+  }
+  return bins.map(level => Math.round(100 * Math.sqrt(level / 32768)));
+}
 
 // The application accepts exactly one voice format, a 44-byte WAV header and 16-bit mono PCM.
 export function wavHeader(samples: number) {

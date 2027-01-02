@@ -4,23 +4,27 @@ import type { Feature } from '../shared/workspace';
 import './inventory.css';
 
 const roles = { all:'全部角色', fan:'粉絲', creator:'藝人', admin:'管理者' };
-const states = { all:'全部狀態', live:'可實測', demo:'僅展示', pending:'尚未開放' };
+export const states = { all:'全部狀態', live:'可實測', demo:'僅展示', pending:'尚未開放' };
 const roleKeys = ['all','fan','creator','admin'] as const;
 const statusKeys = ['all','live','demo','pending'] as const;
 
 function exportInventory(items: Feature[]) {
   const rows = [['角色','大分類','功能','API Demo 狀態','操作位置','驗收方式或限制','可改善項目'],
     ...items.map(item => [roles[item.role],item.group,item.name,states[item.status],item.path,item.check,item.next])];
+  exportRows('星海-API-Demo-功能盤點.csv',rows);
+}
+
+export function exportRows(filename:string, rows:string[][]) {
   const data = rows.map(row => row.map(cell => '"' + cell.replaceAll('"','""') + '"').join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = '星海-API-Demo-功能盤點.csv';
+  link.download = filename;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url),1000);
 }
 
-export default function FeatureInventory({ items }: { items:Feature[] }) {
+export default function FeatureInventory({ items,onPlan }: { items:Feature[]; onPlan:()=>void }) {
   const [role,setRole] = useState<keyof typeof roles>('all');
   const [status,setStatus] = useState<keyof typeof states>('all');
   const [group,setGroup] = useState('');
@@ -44,7 +48,8 @@ export default function FeatureInventory({ items }: { items:Feature[] }) {
   return <section className="inventory" aria-label="API Demo 功能盤點">
     <div className="surface inventory-panel">
       <header><div><p className="eyebrow">API DEMO</p>
-        <h2>功能盤點</h2><p>依本版操作整理。可實測項目已能在本機操作，僅展示項目使用模擬資料或暫存狀態。</p></div>
+        <h2>功能盤點</h2><p>可實測項目已能在本機操作，僅展示項目使用模擬資料或暫存狀態。</p>
+        <button className="text-button" onClick={onPlan}>查看待開發項目的順序與三方影響 →</button></div>
         <button className="button secondary" onClick={() => exportInventory(result)} disabled={!result.length}>
           <Download size={16}/>匯出篩選結果 CSV</button></header>
       <div className="inventory-roles" role="group" aria-label="按角色篩選">

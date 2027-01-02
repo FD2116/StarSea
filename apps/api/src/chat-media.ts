@@ -2,17 +2,17 @@ import { createHash } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import sharp from 'sharp';
 import { mediaFields } from '../../../shared/community.js';
-import { imageBytes, imageTypes, maxSeconds, minSamples, sampleRate, wavHeader } from '../../../shared/media.js';
+import { imageBytes, imageTypes, maxSeconds, minSamples, sampleRate, wavHeader, waveform } from '../../../shared/media.js';
 import { RoomError } from './community-store.js';
 
 type Upload =
   | { kind: 'image'; content: Buffer; width: number; height: number }
-  | { kind: 'voice'; content: Buffer; durationMs: number };
+  | { kind: 'voice'; content: Buffer; durationMs: number; peaks:number[] };
 export type Outgoing = {
   clientId: string; text: string; attachments?: Upload[]; fingerprint?: string;
 };
 
-async function photo(content: Buffer, mime: string): Promise<Upload> {
+export async function photo(content: Buffer, mime: string, avatar=false): Promise<Extract<Upload,{kind:'image'}>> {
   if (content.length > imageBytes) throw new RoomError(413, '照片上限為 8 MiB。');
   const invalid = new RoomError(422, '請選擇有效的靜態 JPG、PNG 或 WebP 圖片，最多 2,400 萬畫素。');
   const format = content.subarray(0,3).equals(Buffer.from([255,216,255])) ? 'jpeg' :
@@ -24,7 +24,9 @@ async function photo(content: Buffer, mime: string): Promise<Upload> {
     const info = await pipeline.metadata();
     if (info.format !== format || (info.pages ?? 1) > 1 || info.width > 12000 || info.height > 12000) throw invalid;
     // Decode and re-encode pixels without original EXIF, GPS, filenames or trailing data.
-    const output = await pipeline.rotate().resize(2048,2048,{ fit:'inside', withoutEnlargement:true })
+    const output = await pipeline.rotate().resize(avatar
+      ? {width:512,height:512,fit:'cover'}
+      : {width:2048,height:2048,fit:'inside',withoutEnlargement:true})
       .webp({ quality:87 }).toBuffer({ resolveWithObject:true });
     if (output.data.length > imageBytes) throw invalid;
     return { kind:'image', width:output.info.width, height:output.info.height, content:output.data };
@@ -37,7 +39,8 @@ function recording(content: Buffer, mime: string): Upload {
     samples > sampleRate * maxSeconds || !content.subarray(0,44).equals(wavHeader(samples))) {
     throw new RoomError(422, '語音格式有誤或超過 60 秒，請重新錄製。');
   }
-  return { kind:'voice', durationMs:Math.round(samples * 1000 / sampleRate), content };
+  const peaks = waveform(new DataView(content.buffer,content.byteOffset + 44,content.length - 44));
+  return { kind:'voice', durationMs:Math.round(samples * 1000 / sampleRate), content, peaks };
 }
 
 export async function parseUpload(req: FastifyRequest): Promise<Outgoing> {

@@ -49,7 +49,7 @@ export async function grantReader(client: Client) {
     await client.query(rows[0].sql);
   }
   await client.query(`GRANT USAGE ON SCHEMA catalog TO starsea_api;
-    GRANT SELECT ON catalog.public_creators, catalog.public_plans TO starsea_api`);
+    GRANT SELECT ON catalog.public_creators, catalog.public_plans, catalog.public_avatars TO starsea_api`);
 }
 
 export async function seedCatalog(client: Client) {

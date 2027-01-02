@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { checkBoard } from './board-test.mjs';
 import { chromium } from 'playwright';
 
 // Only called with the throwaway accounts and isolated preview in test-preview.mjs.
@@ -105,10 +106,28 @@ export async function checkIdentity(url, passwords) {
     assert.equal(await region.locator('details[open]').count(),inventory.length);
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await region.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-    console.log('PASS: admin inventory roles, categories, status, search, details, CSV and mobile.');
+    await button('查看待開發項目的順序與三方影響 →').click();
+    const plan = page.getByRole('region',{name:'待開發功能與建議順序'});
+    await plan.getByText('聊天室檢舉與案件處理').waitFor();
+    assert.equal(await plan.locator('details').count(),7);
+    assert.equal(await plan.locator('.plan-hold>div').count(),6);
+    assert.equal(await plan.locator('details[open] h4').count(),3);
+    await plan.locator('summary').nth(1).click();
+    await plan.getByText(/帳號異常時/).waitFor();
+    const planDownload = page.waitForEvent('download');
+    await button('匯出開發順序 CSV').click();
+    const roadmap = await readFile(await (await planDownload).path(),'utf8');
+    assert.equal(roadmap.split('\r\n').length,14);
+    assert.match(roadmap,/暫緩","實際付款、扣款與退款/);
+    assert.ok(await plan.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    console.log('PASS: admin inventory roles, search, roadmap, role impacts, deferred work, both CSVs and mobile.');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await button('營運示範').click();
     await button('訂閱與付款').click();
+    await logout();
+    await page.setViewportSize({width:1440,height:1100});
+    await login('nagi');
+    await checkBoard(page,browser,url);
     await logout();
     await login('fan');
     await page.goto(url + '#admin');

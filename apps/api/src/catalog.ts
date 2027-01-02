@@ -35,10 +35,11 @@ const summary = `c.id, c.slug, c.name, c.name_en AS "nameEn", c.title, c.tags, c
   c.format, c.portrait_url AS "portraitUrl", c.portrait_x AS "portraitX", c.theme,
   to_char(c.joined_on, 'YYYY-MM-DD') AS "joinedOn", c.sample_member_count AS "memberCount",
   c.starting_price_twd AS "startingPriceTwd"`;
-const extra = `c.intro, 'demo-v1' AS "termsVersion",
+const extra = `c.board, c.intro, 'demo-v1' AS "termsVersion",
   COALESCE((SELECT jsonb_agg(jsonb_build_object(
     'id', p.id, 'planId', p.plan_id, 'name', p.name, 'amountTwd', p.amount_twd,
-    'currency', 'TWD', 'description', p.description, 'benefits', p.benefits
+    'currency', 'TWD', 'description', p.description, 'benefits', p.benefits,
+    'allowImages', p.allow_images, 'allowVoice', p.allow_voice
   ) ORDER BY p.display_order) FROM catalog.public_plans p WHERE p.creator_id = c.id), '[]'::jsonb) AS plans`;
 
 export async function listCreators(db: Database, query: Filters) {
@@ -74,9 +75,20 @@ export async function listCreators(db: Database, query: Filters) {
   return result;
 }
 
+// Keep the editor's intro and fallback portrait out of the public response.
+export async function studioDetail(db: Database, id: string) {
+  const { rows } = await db.query(`SELECT ${summary}, ${extra},
+    raw.intro AS original, raw.portrait_url AS art, raw.portrait_x AS pos
+    FROM catalog.public_creators c JOIN catalog.creators raw ON raw.id=c.id WHERE c.id=$1`,[id]);
+  if (!rows.length) return null;
+  const { original, art, pos, intro:_, board, plans, termsVersion, ...creator } = rows[0];
+  return {detail:detailSchema.parse({creator,intro:original,board,plans,termsVersion}),
+    defaultPortrait:{portraitUrl:art,portraitX:pos}};
+}
+
 export async function getCreator(db: Database, id: string) {
   const { rows } = await db.query(`SELECT ${summary}, ${extra} FROM catalog.public_creators c WHERE c.id=$1`, [id]);
   if (!rows.length) return null;
-  const { intro, plans, termsVersion, ...creator } = rows[0];
-  return detailSchema.parse({ creator, intro, plans, termsVersion });
+  const { intro, board, plans, termsVersion, ...creator } = rows[0];
+  return detailSchema.parse({ creator, intro, board, plans, termsVersion });
 }

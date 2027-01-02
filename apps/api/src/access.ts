@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
+import { photo } from './chat-media.js';
 import { registerCommunity } from './community.js';
 import { z } from 'zod';
 import { type Account, updateSchema } from '../../../shared/workspace.js';
@@ -22,7 +23,7 @@ const login = z.strictObject({
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{1,64}$/),
   password: z.string().min(1).max(256),
 });
-const fields = 'a.id, a.username, a.display_name AS "displayName", a.role, a.creator_id AS "creatorId"';
+const fields = 'a.id, a.username, COALESCE((SELECT c.name FROM catalog.public_creators c WHERE c.id=a.creator_id),a.display_name) AS "displayName", a.role, a.creator_id AS "creatorId"';
 const denied = (reply: FastifyReply) => problem(reply, 403, 'FORBIDDEN', '此帳號沒有操作權限。');
 const expired = (reply: FastifyReply) => problem(reply, 401, 'LOGIN_REQUIRED', '請重新登入後再操作。');
 
@@ -46,7 +47,7 @@ export function registerAccess(app: FastifyInstance, pool: Pool) {
     return rows[0] ?? null;
   }
 
-  registerCommunity(app,pool,account);
+  const notifyRoom = registerCommunity(app,pool,account);
 
   // The local API only listens on loopback. Bound parallel password work and attempts per minute.
   let windowEnd = 0, attempts = 0, pending = 0;
@@ -97,16 +98,24 @@ export function registerAccess(app: FastifyInstance, pool: Pool) {
     return await workspace(pool, user.creatorId) ?? problem(reply, 404, 'NOT_PUBLISHED', '創作者尚未公開。');
   });
 
-  app.put<Params>(path, { bodyLimit: 65536 }, async (request, reply) => {
+  app.put<Params>(path, { bodyLimit: 1_550_000 }, async (request, reply) => {
     const user = await account(request);
     if (!user) return expired(reply);
     if (user.role !== 'creator' || user.creatorId !== request.params.creatorId) return denied(reply);
     const input = updateSchema.safeParse(request.body);
-    if (!input.success) return problem(reply, 400, 'INVALID_INPUT', '請檢查簡介和方案欄位，保留 1 至 12 個名稱不同的等級。');
+    if (!input.success) return problem(reply, 400, 'INVALID_INPUT', '請檢查姓名、圖片、拼貼板和方案欄位，保留 1 至 12 個名稱不同的等級。');
+    // Re-encode only after authorization, before taking the publication lock.
+    const { avatar:upload } = input.data;
+    let avatar:Buffer|null|undefined;
+    if (upload===null) avatar=null;
+    else if (upload) {
+      const [header,encoded] = upload.split(',');
+      avatar=(await photo(Buffer.from(encoded,'base64'),header.slice(5,-7),true)).content;
+    }
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const result = await publish(client, user.creatorId, user.id, input.data);
+      const result = await publish(client, user.creatorId, user.id, input.data, avatar);
       if (typeof result === 'string') {
         await client.query('ROLLBACK');
         if (result === 'conflict') return problem(reply, 409, 'STALE', '其他分頁已更新資料。請先複製草稿，再載入最新版本。');
@@ -114,6 +123,7 @@ export function registerAccess(app: FastifyInstance, pool: Pool) {
         return problem(reply, 404, 'NOT_PUBLISHED', '創作者尚未公開。');
       }
       await client.query('COMMIT');
+      if (result.changed) notifyRoom(user.creatorId);
       return result;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});

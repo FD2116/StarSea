@@ -1,5 +1,8 @@
 export type CreatorId = string;
-export type MembershipTier = { id: string; versionId?: string; name: string; price: number; description: string; benefits: string[] };
+export type MembershipTier = {
+  id:string; versionId?:string; name:string; price:number; description:string; benefits:string[];
+  allowImages?:boolean; allowVoice?:boolean;
+};
 export type TierCatalog = Record<CreatorId, MembershipTier[]>;
 export type ModerationRules = { enabled: boolean; words: string[] };
 export function startingPrice(tiers: MembershipTier[]) {

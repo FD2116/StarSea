@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { maxSeconds, minSamples, sampleRate, wavHeader } from '../shared/media';
+import { maxSeconds, minSamples, sampleRate, wavHeader, waveform } from '../shared/media';
 
-type Take = { stream?: MediaStream; recorder?: MediaRecorder; timer?: number };
+type Take = { stream?: MediaStream; recorder?: MediaRecorder; timer?: number; context?: AudioContext };
+export type VoiceClip = { file:Blob; durationMs:number; peaks:number[] };
 type Phase = 'idle' | 'requesting' | 'recording' | 'encoding';
 
 // Decode the browser's native recorder format, resample, then write a single portable codec.
@@ -13,25 +14,38 @@ async function toWav(blob: Blob) {
   const buffer = new ArrayBuffer(samples * 2);
   const pcm = new DataView(buffer);
   const channels = Array.from({length:audio.numberOfChannels},(_,i) => audio.getChannelData(i));
+  let peak = 0;
   for (let i = 0; i < samples; i++) {
     let level = 0;
     for (const channel of channels) level += channel[i];
     const value = Math.max(-1,Math.min(1,level / channels.length));
+    peak = Math.max(peak, Math.abs(value));
     pcm.setInt16(i*2,Math.round(value * 32767),true);
   }
-  return new Blob([wavHeader(samples),buffer],{type:'audio/wav'});
+  if (peak < 0.001) return null;
+  // Bring up quiet speech without boosting background noise without bound.
+  const gain = Math.min(6,0.85 / peak);
+  if (gain > 1) for (let i=0; i<samples; i++) {
+    pcm.setInt16(i*2,Math.round(pcm.getInt16(i*2,true)*gain),true);
+  }
+  const file = new Blob([wavHeader(samples),buffer],{type:'audio/wav'});
+  return {file,durationMs:Math.round(samples * 1000 / sampleRate),peaks:waveform(pcm)};
 }
 
 function release(take: Take) {
   window.clearInterval(take.timer);
+  if (take.context && take.context.state !== 'closed') void take.context.close().catch(() => {});
+  take.context = undefined;
   if (take.recorder?.state === 'recording') take.recorder.stop();
   take.stream?.getTracks().forEach(track => track.stop());
 }
 
-export function useVoice(onSave: (file:Blob) => void, onError:(message:string) => void) {
+export function useVoice(onSave: (clip:VoiceClip, test:boolean) => void, onError:(message:string) => void) {
   const active = useRef<Take>();
   const [phase,setPhase] = useState<Phase>('idle');
   const [seconds,setSeconds] = useState(0);
+  const [levels,setLevels] = useState<number[]>([]);
+  const [testing,setTesting] = useState(false);
   const discard = useCallback(() => {
     const take = active.current;
     active.current = undefined;
@@ -53,9 +67,9 @@ export function useVoice(onSave: (file:Blob) => void, onError:(message:string) =
     release(take);
   }
 
-  async function start() {
+  async function start(test=false) {
     if (active.current) return;
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder || !window.OfflineAudioContext) {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder || !window.OfflineAudioContext || !window.AudioContext) {
       onError('目前瀏覽器無法錄音。請使用支援錄音的瀏覽器與本機或 HTTPS 網址。');
       return;
     }
@@ -64,9 +78,22 @@ export function useVoice(onSave: (file:Blob) => void, onError:(message:string) =
     onError('');
     setPhase('requesting');
     setSeconds(0);
+    setTesting(test);
+    setLevels(new Array<number>(48).fill(0));
     try {
-      take.stream = await navigator.mediaDevices.getUserMedia({audio:{ channelCount:1 }});
+      document.querySelectorAll<HTMLAudioElement>('.voice-player audio').forEach(el => el.pause());
+      const context = take.context = new AudioContext();
+      if (context.state === 'suspended') await context.resume();
+      if (active.current !== take) return;
+      take.stream = await navigator.mediaDevices.getUserMedia({
+        audio:{channelCount:1,autoGainControl:true,echoCancellation:true,noiseSuppression:true},
+      });
       if (active.current !== take) { release(take); return; }
+      const source = context.createMediaStreamSource(take.stream);
+      const meter = context.createAnalyser();
+      meter.fftSize = 2048;
+      source.connect(meter);
+      const signal = new Float32Array(meter.fftSize);
       const recorder = take.recorder = new MediaRecorder(take.stream);
       const parts: Blob[] = [];
       recorder.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
@@ -81,7 +108,10 @@ export function useVoice(onSave: (file:Blob) => void, onError:(message:string) =
         setPhase('encoding');
         try {
           const voice = await toWav(new Blob(parts,{type:recorder.mimeType}));
-          if (active.current === take) onSave(voice);
+          if (active.current === take) {
+            if (voice) onSave(voice,test);
+            else onError('沒有錄到聲音。請確認麥克風沒有靜音，並檢查輸入裝置。');
+          }
         } catch {
           if (active.current === take) onError('錄音太短或無法讀取，請重新錄製。');
         } finally {
@@ -93,10 +123,14 @@ export function useVoice(onSave: (file:Blob) => void, onError:(message:string) =
       setPhase('recording');
       take.timer = window.setInterval(() => {
         if (active.current !== take) return;
+        meter.getFloatTimeDomainData(signal);
+        let peak=0;
+        for (const value of signal) peak = Math.max(Math.abs(value),peak);
+        setLevels(values => [...values.slice(1),Math.round(Math.sqrt(peak)*100)]);
         const elapsed = Math.floor((performance.now() - startTime) / 1000);
         setSeconds(elapsed);
-        if (elapsed >= maxSeconds) stop();
-      },200);
+        if (elapsed >= (test ? 5 : maxSeconds)) stop();
+      },60);
     } catch (error) {
       if (active.current !== take) return;
       cancel();
@@ -105,5 +139,5 @@ export function useVoice(onSave: (file:Blob) => void, onError:(message:string) =
         : '無法啟用麥克風，請確認裝置已連接且可使用。');
     }
   }
-  return { phase, seconds, start, stop, cancel };
+  return { phase, seconds, levels, testing, start, stop, cancel };
 }

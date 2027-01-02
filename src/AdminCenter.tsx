@@ -3,8 +3,9 @@ import { Activity, ArrowUpRight, BookOpen, Coins, GitBranch, Layers3, RefreshCw,
 import type { Overview } from '../shared/workspace';
 import { api, roleName } from './Account';
 import FeatureInventory from './FeatureInventory';
+import DevelopmentPlan from './DevelopmentPlan';
 
-const tabs = ['公開目錄', '功能盤點', '活動數據', '發布紀錄', '開發日誌', '營運示範'] as const;
+const tabs = ['公開目錄', '功能盤點', '開發順序', '活動數據', '發布紀錄', '開發日誌', '營運示範'] as const;
 const repo = 'https://github.com/FD2116/StarSea';
 const timestamp = new Intl.DateTimeFormat('zh-TW', {
   timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit', year: 'numeric',
@@ -73,7 +74,8 @@ export default function AdminCenter({ demo }: { demo: ReactNode }) {
         <button className="text-button" onClick={() => openTab('開發日誌')}>看這次改了什麼 <ArrowUpRight size={15}/></button>
       </aside>
     </div>}
-    {tab === '功能盤點' && <FeatureInventory items={data.inventory}/>}
+    {tab === '功能盤點' && <FeatureInventory items={data.inventory} onPlan={() => openTab('開發順序')}/>}
+    {tab === '開發順序' && <DevelopmentPlan data={data}/>}
     {tab === '活動數據' && <section className="surface ops-panel ops-community">
       <h2>聊天室與會員活動</h2>
       <p>參與人數、發點與兌換只計算進行中的活動。粉絲留言和待核銷數量包含歷次活動，不顯示私人內容。</p>

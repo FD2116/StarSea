@@ -7,6 +7,7 @@ export type Creator = CreatorDetail['creator'] & {
   color: string;
   members: number;
   intro: string;
+  board: CreatorDetail['board'];
   index: number;
 };
 
@@ -23,10 +24,11 @@ export function toCatalog(details: CreatorDetail[]) {
   const creators: Creator[] = [];
   const initialTiers: TierCatalog = {};
   const initialRules: Record<string, ModerationRules> = {};
-  for (const [index, { creator, intro, plans }] of details.entries()) {
-    creators.push({ ...creator, index, intro, en: creator.nameEn, color: creator.theme, members: creator.memberCount });
+  for (const [index, { creator, intro, board, plans }] of details.entries()) {
+    creators.push({ ...creator, index, intro, board, en: creator.nameEn, color: creator.theme, members: creator.memberCount });
     initialTiers[creator.id] = plans.map(plan => ({
       id: plan.planId, versionId: plan.id, name: plan.name, price: plan.amountTwd,
+      allowImages: plan.allowImages, allowVoice: plan.allowVoice,
       description: plan.description, benefits: plan.benefits,
     }));
     initialRules[creator.id] = {

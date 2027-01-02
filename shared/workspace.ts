@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { avatarData, boardSchema, publicName } from './board.js';
 import { detailSchema } from './catalog.js';
 
 export type Account = {
@@ -12,10 +13,13 @@ export type Account = {
 const line = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\u0000-\u001f\u007f]+$/);
 export const updateSchema = z.strictObject({
   revision: z.string().regex(/^[a-f0-9]{64}$/),
+  name: publicName.optional(), nameEn: publicName.optional(),
+  board: boardSchema.optional(), avatar: avatarData.nullable().optional(),
   title: line(80),
   intro: z.string().trim().min(1).max(800).refine(s => !s.includes('\0')),
   plans: z.array(z.strictObject({
     planId: z.uuid().optional(),
+    allowImages: z.boolean().optional(), allowVoice: z.boolean().optional(),
     name: line(24),
     amountTwd: z.int().min(1).max(99999),
     description: line(100),
@@ -28,6 +32,7 @@ export const updateSchema = z.strictObject({
 });
 
 export const workspaceSchema = z.object({
+  defaultPortrait:z.object({portraitUrl:z.string(),portraitX:z.number().nullable()}),
   detail: detailSchema, revision: z.string(), changed: z.boolean().optional(),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
@@ -36,8 +41,13 @@ export type Feature = {
   role: Account['role']; group: string; name: string; status: 'live' | 'demo' | 'pending';
   path: string; check: string; next: string;
 };
+export type Recommendation = {
+  name:string; sources:string[]; why:string; fan:string; creator:string; admin:string; done:string;
+};
 export type Overview = {
   inventory: Feature[];
+  priorities: Recommendation[];
+  deferred: string[];
   accounts: { role: Account['role']; count: number }[];
   creators: { id: string; name: string; prices: number[] }[];
   community: {
