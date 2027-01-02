@@ -1,12 +1,19 @@
 import type { Pool } from 'pg';
 import type { Overview } from '../../../shared/workspace.js';
-import { inventory } from './inventory.js';
+import { inventory, priorities, deferred } from './inventory.js';
 
 // Each feature PR adds an entry. Describe the user-visible change before the implementation.
 const releases: Overview['releases'] = [
   {
+    date:'2027-01-02', title:'藝人能自己編排公開頁、設定聊天權限，粉絲可以先試聽再傳送',
+    branch:'feat/chat-controls-roadmap',
+    business:'藝人可以換頭像、改名稱，選擇是否公開自介、直播連結和喜好，粉絲重新整理就能看到新排列。粉絲與藝人能在錄音時看到實際收音，先試聽再傳送，也能收回自己傳錯的訊息。藝人可讓某級只傳文字、另一級加傳圖片，或只在最高級開放語音。管理者可以按三種角色的影響比較下一步開發順序。',
+    system:'藝人資料、拼貼板與方案一起發布。兩個人改到同一版時，系統會擋下過期的修改，發布紀錄可查到這次更動。直播資訊需自行填寫。麥克風測試只留在瀏覽器。播放器顯示波形並可跳轉和調速。只為我刪除只影響本人，收回會清除原文及附件，已下載的副本無法收回。後端依工作室發布的方案版本和本機測試身分把關，付款和正式訂閱仍暫緩。',
+    steps:'用 mio 開啟經營設定的「藝人拼貼板」，加入偏好和直播連結，預覽、發布後用訪客頁查看。用 fan 試麥克風、錄音、播放與收回，再用 mio 在會員分級關閉第一級的語音並發布。比較 fan 和 fan2 的按鈕。最後開啟管理中心「開發順序」，看每項的三方影響與驗收目標。',
+  },
+  {
     date: '2026-12-31', title: '聊天室能傳照片和語音，管理中心能查每一項功能',
-    branch: 'feat/chat-media-inventory',
+    branch: 'feat/chat-media-inventory', commit:'1c98441eba33893baa085c7c9a002250a5737a0d',
     business: '粉絲可以分享照片、錄下想說的話，藝人也能用聲音和圖片向全體會員問候。重開頁面還能回看和播放。共同創業者可以用功能盤點比較三種角色能做什麼、哪些只能展示，以及下一步可以改善什麼。',
     system: '附件和訊息一起寫入資料庫，每次讀圖或播放都要重新檢查登入與聊天室權限。圖片轉檔後保存，錄音最多一分鐘。盤點依本版功能整理，管理者可篩選與匯出，無法看到私人訊息或附件。付款及正式訂閱仍未啟用。',
     steps: '用兩位粉絲和一位藝人分別登入。粉絲傳圖和錄音，確認另一位粉絲看不到。藝人廣播後，兩位粉絲重新整理並試播。最後用管理者登入「功能盤點」，選角色、搜尋「語音」並匯出比對。',
@@ -67,5 +74,5 @@ export async function overview(db: Pool): Promise<Overview> {
       FROM catalog.publication_log l JOIN identity.accounts a ON a.id=l.actor_id
       LEFT JOIN catalog.public_creators c ON c.id=l.creator_id
       ORDER BY l.published_at DESC, l.id LIMIT 30) AS recent`);
-  return { ...result, releases, inventory };
+  return { ...result, releases, inventory, priorities, deferred };
 }

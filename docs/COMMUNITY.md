@@ -30,6 +30,7 @@
 | GET `/history?before=<訊息 UUID>` | 讀取較早的 50 則。游標也要在同一授權範圍內 |
 | GET `/events` | SSE 即時更新通知，不傳訊息內容、姓名或餘額 |
 | POST `/messages` | `clientId` 為每次發言建立的 UUID。純文字限 1 至 500 字，附圖片或錄音時可不填文字。只由登入身份決定發言者與接收範圍 |
+| POST `/message-actions` | 依訊息 ID 和身分執行收藏、取消收藏、個人刪除及收回，見[聊天分級操作](CHAT_CONTROLS.md) |
 | GET `/media/:mediaId` | 以相同角色、藝人與可見時間檢查附件，支援音訊分段讀取 |
 | GET、PUT `/moderation` | 創作者本人的開關與詞語清單，最多 100 個，每個 40 字 |
 | POST `/check-in`、`/redeem` | 粉絲提交 `campaignId` 或 `perkId`。由後端判定資格、金額、庫存與是否重複 |

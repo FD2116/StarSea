@@ -16,11 +16,14 @@ export async function grantWriter(client: Client) {
   await client.query(`GRANT USAGE ON SCHEMA catalog, identity TO starsea_writer;
     GRANT SELECT ON identity.accounts, catalog.public_creators, catalog.public_plans TO starsea_writer;
     GRANT SELECT, INSERT, DELETE ON identity.sessions TO starsea_writer;
-    GRANT SELECT (id, status), UPDATE (title, intro) ON catalog.creators TO starsea_writer;
+    GRANT SELECT (id, status, intro, portrait_url, portrait_x), UPDATE (title, intro, name, name_en, board, avatar, avatar_id) ON catalog.creators TO starsea_writer;
     GRANT SELECT, INSERT, UPDATE (current_version_id, retired_at, display_order) ON catalog.plans TO starsea_writer;
     GRANT SELECT, INSERT ON catalog.plan_versions, catalog.publication_log TO starsea_writer;
     GRANT USAGE ON SCHEMA community TO starsea_writer;
     GRANT SELECT ON community.passes TO starsea_writer;
+    GRANT SELECT, INSERT, UPDATE (hidden, saved) ON community.message_preferences TO starsea_writer;
+    GRANT UPDATE (body, media_fingerprint, recalled_at) ON community.messages TO starsea_writer;
+    GRANT DELETE ON community.attachments TO starsea_writer;
     GRANT SELECT, INSERT ON community.messages, community.attachments, community.campaigns, community.perks,
       community.ledger, community.fulfillments, community.membership_events, community.moderation TO starsea_writer;
     GRANT UPDATE (closed_at) ON community.campaigns TO starsea_writer;
@@ -57,8 +60,10 @@ export async function seedAccounts(client: Client, passwords: Record<string, str
       VALUES ($1, $2, $3, $4, CASE WHEN $3 = 'creator' THEN (SELECT id FROM catalog.creators WHERE slug=$1) END)`,
     [name, display, role, await hashPassword(passwords[name])]);
   }
-  await client.query(`INSERT INTO community.passes (creator_id,fan_id)
-    SELECT c.id,a.id FROM catalog.creators c CROSS JOIN identity.accounts a
+  await client.query(`INSERT INTO community.passes (creator_id,fan_id,plan_id)
+    SELECT c.id,a.id,(SELECT plan_id FROM catalog.public_plans v WHERE v.creator_id=c.id
+      ORDER BY CASE WHEN a.username='fan2' THEN -v.display_order ELSE v.display_order END LIMIT 1)
+    FROM catalog.creators c CROSS JOIN identity.accounts a
     WHERE c.slug IN ('mio','nagi','yuzu') AND a.role='fan' AND a.username IN ('fan','fan2')
     ON CONFLICT DO NOTHING`);
   await client.query(`INSERT INTO community.moderation (creator_id,terms)

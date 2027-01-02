@@ -1,0 +1,87 @@
+.tier-permissions {margin-top:18px;border-top:1px solid #adc4d32e;padding-top:16px}
+.tier-permissions h4 {font-size:15px;color:#d6e8ee;font-weight:500;margin-bottom:9px}
+.tier-permissions label,.chat-grant {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tier-permissions label {padding:6px 0;font-size:14px;color:#c1d7df}
+.tier-permissions p {font-size:12px;color:#a6bdcd;line-height:1.65;margin:8px 0 0}
+.book-chat-access {font-size:13px;line-height:1.6;color:#abe0d0;margin:12px 0 0}
+.chat-grant {color:#a7d6ce;font-size:12px;margin-top:7px;overflow-wrap:anywhere}
+.chat-grant span {color:#b6cbd7;flex-shrink:0}
+.live-compose .live-hint {gap:6px;flex-wrap:wrap}
+.live-compose .mic-check {font-size:12px;color:#b0e6db;text-decoration:underline;text-underline-offset:3px;margin-left:auto;border-radius:8px;padding:5px 8px}
+.live-compose .mic-check:hover {background:#b0e6db12}
+.live-compose .mic-check:disabled {opacity:.6}
+.live-filters button {min-height:33px}
+.live-filters input {min-width:0}
+.live-meta {flex-wrap:wrap;row-gap:2px}
+.live-own .live-meta {justify-content:flex-end}
+.live-meta .message-more {display:grid;place-items:center;color:#b7ccdb;margin:-3px 0;width:32px;height:28px;border-radius:16px;background:#b0e6db0c}
+.live-meta .message-more:hover {background:#b0e6db21;color:white}
+.message-recalled {color:#a1bac9;font-size:13px;padding:5px 0}
+.message-menu {width:min(370px,92vw);max-height:88dvh;overflow:auto;margin:auto;padding:20px;color:#e1eff3;background:linear-gradient(135deg,#1b3340,#101d2d);border:1px solid #99c5cb4a;box-shadow:0 24px 110px #0006;border-radius:22px}
+.message-menu::backdrop {background:#040c17a6;backdrop-filter:blur(5px)}
+.message-menu header,.message-options button,.message-options a,.message-confirm {display:flex;align-items:center;gap:12px}
+.message-menu header {justify-content:space-between;padding:0 4px 15px;border-bottom:1px solid #b3d3dc26}
+.message-menu h3 {font-size:17px;font-weight:500}
+.message-menu header button {display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#abbcdb16}
+.message-options {margin-top:8px}
+.message-options button,.message-options a,.message-confirm button {padding:13px 12px;width:100%;font-size:15px;min-height:46px;border-radius:12px;text-decoration:none;color:inherit;cursor:pointer}
+.message-options svg {width:18px;height:18px;color:#a5d6ce}
+.message-options>*:hover,.message-confirm button {background:#b4dadb13}
+.message-menu .menu-danger,.message-menu .menu-danger svg {color:#ffb4b2}
+.message-confirm .menu-danger {background:#dd756330}
+.message-menu p {line-height:1.8;font-size:14px;color:#c3d9e1;margin:17px 4px}
+.live-feed .media-sound {background:linear-gradient(115deg,#283e51,#172d40);border:1px solid #adccdd30;border-radius:5px 20px 20px;padding:11px 14px 10px;width:min(345px,100%);margin-top:2px}
+.live-feed .live-own .media-sound {background:linear-gradient(112deg,#254f55,#223c4b);border-radius:20px 5px 20px 20px}
+.media-sound audio,.media-draft-sound audio {display:none}
+.voice-player,.signal-bars {display:flex;align-items:center;min-width:0}
+.voice-player {gap:13px;width:100%}
+.voice-player button.voice-play {display:grid;place-items:center;height:42px;width:42px;min-width:42px;flex:none;border-radius:50%;color:#143442;background:linear-gradient(130deg,#ddf7e8,#7fd1c8);border:0;box-shadow:0 4px 16px #0e212a38}
+.voice-player button.voice-play:hover {background:#e0faf0}
+.voice-player[data-playing=true] button.voice-play {background:#f5d2ae}
+.voice-player button.voice-speed {display:grid;place-items:center;font-size:13px;font-weight:500;padding:0;border:1px solid #c6dfe633;background:#07192538;border-radius:12px;width:41px;min-width:41px;height:32px;color:#d3ecec;flex:none}
+.voice-player button.voice-speed:hover {background:#89bcbf30}
+.voice-center {flex:1;min-width:0}
+.voice-seek {position:relative;height:31px;display:grid;align-items:center;min-width:0}
+.voice-seek progress {width:100%;accent-color:#b6e6d9;height:6px}
+.voice-seek input {position:absolute;inset:0;margin:0;width:100%;height:100%;cursor:pointer;opacity:0}
+.voice-seek:focus-within {outline:1px solid #c2f0e6;border-radius:5px}
+.signal-bars {gap:2px;height:30px}
+.signal-bars i {display:block;flex:1;min-width:1px;border-radius:6px;background:#9eb5c4}
+.live-own .signal-bars i {background:#93bcbf}
+.signal-bars i.lit,.live-own .signal-bars i.lit {background:#ffdaa4}
+.voice-player .voice-center small {display:flex;justify-content:space-between;gap:0;margin:3px 0 0;color:#c1d7df;font-size:11px;font-variant-numeric:tabular-nums}
+.draft-player {flex:1;min-width:0;max-width:368px}
+.draft-player>small {font-size:12px;display:block;color:#a8d9cf;margin-bottom:4px}
+.media-draft-sound {min-width:min(335px,100%)}
+.media-recording .signal-bars {flex:1;min-width:min(158px,100%);height:30px}
+.media-recording .signal-bars i.lit {background:#a4e5cb}
+.media-recording small {min-width:90px}
+.media-recording time {margin-left:auto}
+@media(max-width:760px) {
+  .live-compose .mic-check,.chat-grant {font-size:11px}
+  .live-compose .mic-check {padding:5px 2px}
+  .voice-player {gap:9px}
+  .voice-player button.voice-play {height:36px;min-width:36px;width:36px}
+  .voice-player button.voice-speed {height:30px;width:35px;min-width:35px;font-size:12px}
+  .live-filters button {padding:5px;gap:4px}
+  .live-filters button svg {display:none}
+  .media-recording .signal-bars {order:-1;flex-basis:100%}
+  .signal-bars {gap:1px}
+  .media-recording small {min-width:auto}
+  .media-drafts .media-recording {min-width:100%}
+  .media-drafts .media-draft-sound {min-width:100%;gap:5px}
+  .live-compose .media-drafts {max-height:170px;overflow:auto}
+  .live-compose .media-line textarea {height:54px}
+  .live-feed .media-sound {max-width:100%;padding:10px 12px}
+  .chat-grant {flex-wrap:wrap;gap:4px}
+}
+@media(max-width:420px){.owner-layout .live-filters button {font-size:11px}.owner-layout .live-filters {padding:6px;gap:3px}}
+@media(max-height:680px) {
+  .live-layout .live-compose .media-drafts {max-height:105px}
+  .live-layout .live-compose .media-line textarea {height:40px}
+  .live-layout .live-head {padding:6px 10px}
+  .live-layout .live-task {padding:6px 10px}
+  .live-layout .live-compose .live-hint {margin:0}
+  .live-layout .live-filters {padding:4px 8px}
+  .chat-grant {margin:4px 0 0}
+}

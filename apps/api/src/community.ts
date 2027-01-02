@@ -5,8 +5,8 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import type { Account } from '../../../shared/workspace.js';
-import { campaignInput, checkInInput, fulfillInput, messageInput, moderationInput, redeemInput } from '../../../shared/community.js';
-import { authorize, checkIn, fulfill, getMedia, getRules, history, readRoom, redeem, RoomError, send, startCampaign, transact, type Viewer } from './community-store.js';
+import { actionInput, campaignInput, checkInInput, fulfillInput, messageInput, moderationInput, redeemInput } from '../../../shared/community.js';
+import { authorize, checkIn, fulfill, getMedia, getRules, history, manageMessage, readRoom, redeem, RoomError, send, startCampaign, transact, type Viewer } from './community-store.js';
 
 type Context = { Params: { creatorId: string } };
 type Request = FastifyRequest<Context>;
@@ -16,10 +16,10 @@ export function registerCommunity(app: FastifyInstance, pool: Pool, resolve: Res
   app.register(multipart);
   const root = '/v1/rooms/:creatorId';
   const listeners = new Set<{ view: Viewer; stream: PassThrough }>();
-  const notify = (artist: string, target?: string) => {
+  const notify = (artist: string, target?: string, personal=false) => {
     for (const { view, stream } of listeners) {
       if (stream.destroyed || stream.writableEnded) continue;
-      if (view.artist !== artist || (target && !view.owner && target !== view.user.id)) continue;
+      if (view.artist !== artist || (target && (personal || !view.owner) && target !== view.user.id)) continue;
       // No names, message text or balance on the wire. Re-read through the authenticated query.
       if (!stream.write('event: refresh\ndata: {}\n\n')) stream.end();
     }
@@ -104,6 +104,18 @@ export function registerCommunity(app: FastifyInstance, pool: Pool, resolve: Res
       notify(artist,target);
       return result;
     };
+  app.post<Context>(root + '/message-actions', async req => {
+    const artist = roomId(req);
+    const input = parse(actionInput,req.body);
+    const v = await transact(pool,artist,async db => {
+      const viewer = await view(req,db);
+      await manageMessage(db,viewer,input);
+      return viewer;
+    });
+    const personal = input.action !== 'recall';
+    notify(artist,personal || !v.owner ? v.user.id : undefined,personal);
+    return {ok:true};
+  });
   app.post<Context>(root + '/messages', async req => {
     const artist = roomId(req);
     // Reject unauthorized uploads before reading files. Decode outside the transaction lock.
@@ -141,4 +153,5 @@ export function registerCommunity(app: FastifyInstance, pool: Pool, resolve: Res
       ON CONFLICT (creator_id) DO UPDATE SET enabled=$2,terms=$3`,[v.artist,rules.enabled,rules.words]);
     return { result: rules, target: v.user.id };
   }));
+  return notify;
 }

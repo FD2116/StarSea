@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { Account } from '../../../shared/workspace.js';
-import type { CampaignInput, HistoryPage, Room } from '../../../shared/community.js';
+import type { CampaignInput, ChatAccess, HistoryPage, MessageAction, Room } from '../../../shared/community.js';
 import type { Outgoing } from './chat-media.js';
 
-export type Viewer = { user: Account; artist: string; owner: boolean; since: string | null };
+export type Viewer = { user: Account; artist: string; owner: boolean; since: string | null; access:ChatAccess };
 export class RoomError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public code='ROOM_ERROR') { super(message); }
 }
 
 export async function authorize(db: Pool | PoolClient, user: Account | null, artist: string): Promise<Viewer> {
@@ -14,11 +14,17 @@ export async function authorize(db: Pool | PoolClient, user: Account | null, art
   const owner = user.role === 'creator' && user.creatorId === artist;
   if (owner || user.role === 'fan') {
     // Keep PostgreSQL microseconds at the start of a grant. JS Date would round down.
-    const { rows } = await db.query(`SELECT p.valid_from::text FROM catalog.public_creators c
+    const { rows } = await db.query(`SELECT p.valid_from::text, t.name AS tier, t.display_order AS level,
+        COALESCE(t.allow_images,false) AS images, COALESCE(t.allow_voice,false) AS voice
+      FROM catalog.public_creators c
       LEFT JOIN community.passes p ON p.creator_id=c.id AND p.fan_id=$2
         AND p.enabled AND p.valid_from <= now() AND (p.valid_until IS NULL OR p.valid_until > now())
+      LEFT JOIN catalog.public_plans t ON (t.creator_id,t.plan_id)=(p.creator_id,p.plan_id)
       WHERE c.id=$1 AND ($3 OR p.fan_id IS NOT NULL)`, [artist, user.id, owner]);
-    if (rows.length) return { user, artist, owner, since: rows[0].valid_from };
+    if (rows.length) {
+      const { valid_from:since, tier, level, images, voice } = rows[0];
+      return { user, artist, owner, since, access:{tier,level,images:owner || images,voice:owner || voice} };
+    }
   }
   throw new RoomError(403, '這個帳號沒有此聊天室的權限。');
 }
@@ -39,27 +45,32 @@ export async function transact<T>(pool: Pool, artist: string, action: (db: PoolC
 }
 
 // History, cursors and downloads must all have the same visibility predicate.
-const visible = `WITH visible AS NOT MATERIALIZED (
-    SELECT * FROM community.messages WHERE creator_id=$1 AND
-      ($2 OR (sent_at >= $3 AND (sender_id=$4 OR audience='broadcast')))
+const visible = `WITH eligible AS NOT MATERIALIZED (
+    SELECT m.*, COALESCE(p.hidden,false) AS hidden, COALESCE(p.saved,false) AS saved
+    FROM community.messages m LEFT JOIN community.message_preferences p ON p.account_id=$4 AND p.message_id=m.id
+    WHERE m.creator_id=$1 AND ($2 OR (m.sent_at >= $3 AND (m.sender_id=$4 OR m.audience='broadcast')))
+  ), visible AS NOT MATERIALIZED (
+    SELECT * FROM eligible WHERE NOT hidden
   )`;
 const scope = (v: Viewer) => [v.artist, v.owner, v.since, v.user.id];
 
 export async function getMedia(db: PoolClient, v: Viewer, id: string) {
   const { rows } = await db.query<{ kind:string; content:Buffer }>(`${visible}
     SELECT f.kind, f.content FROM community.attachments f JOIN visible m ON m.id=f.message_id
-    WHERE f.id=$5`, [...scope(v),id]);
+    WHERE f.id=$5 AND m.recalled_at IS NULL`, [...scope(v),id]);
   if (!rows.length) throw new RoomError(404, '找不到附件。');
   return rows[0];
 }
 
 export async function history(db: PoolClient, v: Viewer, before?: string): Promise<HistoryPage> {
   const { rows } = await db.query(`${visible}
-    SELECT m.id, a.display_name AS name, m.body AS text, m.audience='broadcast' AS broadcast, m.sent_at AS time,
+    SELECT m.id, COALESCE(c.name,a.display_name) AS name, m.body AS text, m.audience='broadcast' AS broadcast, m.sent_at AS time,
+      m.sender_id=$4 AS mine, m.recalled_at IS NOT NULL AS recalled,
       ARRAY(SELECT jsonb_strip_nulls(jsonb_build_object('id',f.id,'kind',f.kind,'width',f.width,
-        'height',f.height,'durationMs',f.duration_ms)) FROM community.attachments f
+        'height',f.height,'durationMs',f.duration_ms,'peaks',f.peaks)) FROM community.attachments f
         WHERE f.message_id=m.id ORDER BY f.kind) AS attachments
     FROM visible m JOIN identity.accounts a ON a.id=m.sender_id
+    LEFT JOIN catalog.public_creators c ON c.id=a.creator_id
     WHERE $5::uuid IS NULL OR m.ordinal < (SELECT ordinal FROM visible WHERE id=$5)
     ORDER BY m.ordinal DESC LIMIT 51`, [...scope(v), before ?? null]);
   return { messages: rows.slice(0, 50).reverse(), more: rows.length > 50 };
@@ -112,7 +123,31 @@ export async function readRoom(db: PoolClient, v: Viewer): Promise<Room> {
         FROM community.ledger WHERE creator_id=$1 AND fan_id=$2 ORDER BY created_at DESC LIMIT 30) AS entries
       FROM community.ledger WHERE creator_id=$1 AND fan_id=$2`, [artist, user.id, id])).rows[0];
   }
-  return { viewer: user.id, historyFrom: v.since, ...await history(db,v), campaign, wallet, stats, receipts };
+  // Invalidate paged history even when the affected message is older than the latest 50.
+  const { rows:[state] } = await db.query(`${visible}
+    SELECT (count(*) FILTER(WHERE hidden) + count(recalled_at))::int AS "historyRevision",
+      COALESCE(array_agg(id) FILTER(WHERE saved AND NOT hidden AND recalled_at IS NULL),'{}') AS "savedIds"
+    FROM eligible WHERE hidden OR saved OR recalled_at IS NOT NULL`,scope(v));
+  return { viewer:user.id, historyFrom:v.since, access:v.access, ...state, ...await history(db,v),
+    campaign, wallet, stats, receipts };
+}
+
+export async function manageMessage(db: PoolClient, v: Viewer, {messageId,action}: MessageAction) {
+  const { rows:[item] } = await db.query(`${visible}
+    SELECT sender_id,hidden,recalled_at FROM eligible WHERE id=$5`,[...scope(v),messageId]);
+  if (!item || (item.hidden && action!=='hide')) throw new RoomError(404,'找不到這則訊息。');
+  if (action==='recall') {
+    if (item.sender_id !== v.user.id) throw new RoomError(403,'只能收回自己送出的訊息。','NOT_SENDER');
+    if (item.recalled_at) return;
+    await db.query('DELETE FROM community.attachments WHERE message_id=$1',[messageId]);
+    await db.query(`UPDATE community.messages SET body='', media_fingerprint=NULL,
+      recalled_at=clock_timestamp() WHERE id=$1 AND sender_id=$2`,[messageId,v.user.id]);
+    return;
+  }
+  if (item.recalled_at && action!=='hide') throw new RoomError(409,'這則訊息已收回。');
+  await db.query(`INSERT INTO community.message_preferences (account_id,message_id,hidden,saved)
+    VALUES ($1,$2,$3,$4) ON CONFLICT (account_id,message_id)
+    DO UPDATE SET hidden=excluded.hidden,saved=excluded.saved`,[v.user.id,messageId,action==='hide',action==='save']);
 }
 
 async function awardTask(db: PoolClient, v: Viewer, task: 'check_in'|'first_message', expected?: string) {
@@ -138,15 +173,22 @@ const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/
 export async function send(db: PoolClient, v: Viewer, input: Outgoing) {
   const { artist,owner,user } = v;
   const fingerprint = input.fingerprint ?? null;
-  const existing = (await db.query(`SELECT id,body,media_fingerprint FROM community.messages
+  const existing = (await db.query(`SELECT id,body,media_fingerprint,recalled_at FROM community.messages
     WHERE creator_id=$1 AND sender_id=$2 AND client_id=$3`, [artist,user.id,input.clientId])).rows[0];
   if (existing) {
+    if (existing.recalled_at) throw new RoomError(409,'這則訊息已收回。');
     if (existing.body !== input.text || existing.media_fingerprint !== fingerprint) {
       throw new RoomError(409, '這次送出的內容不一致。');
     }
     return { id: existing.id, points: 0 };
   }
   if (!owner) {
+    for (const file of input.attachments ?? []) {
+      const image = file.kind === 'image';
+      if (!(image ? v.access.images : v.access.voice)) {
+        throw new RoomError(403,'目前等級未開放傳送'+(image?'圖片':'語音')+'，請先移除附件。','MEDIA_FORBIDDEN');
+      }
+    }
     const rules = await getRules(db,artist);
     if (rules.enabled && rules.words.some(word => normalize(input.text).includes(normalize(word)))) {
       throw new RoomError(422, '這則訊息包含聊天室限制的詞語，請修改後再傳送。');
@@ -157,10 +199,10 @@ export async function send(db: PoolClient, v: Viewer, input: Outgoing) {
     VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
   [artist,user.id,owner ? 'broadcast' : 'private',input.clientId,input.text,fingerprint]);
   for (const file of input.attachments ?? []) {
-    await db.query(`INSERT INTO community.attachments (message_id,kind,content,width,height,duration_ms)
-      VALUES ($1,$2,$3,$4,$5,$6)`, [rows[0].id,file.kind,file.content,
+    await db.query(`INSERT INTO community.attachments (message_id,kind,content,width,height,duration_ms,peaks)
+      VALUES ($1,$2,$3,$4,$5,$6,$7)`, [rows[0].id,file.kind,file.content,
       file.kind === 'image' ? file.width : null,file.kind === 'image' ? file.height : null,
-      file.kind === 'voice' ? file.durationMs : null]);
+      file.kind === 'voice' ? file.durationMs : null,file.kind === 'voice' ? file.peaks : null]);
   }
   return { id: rows[0].id, points: owner ? 0 : await awardTask(db,v,'first_message') };
 }

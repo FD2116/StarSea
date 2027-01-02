@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Gift, MessageCircle, Radio, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Check, Gift, MessageCircle, Radio, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { portraitStyle, type Creator } from './discoveryData';
 import type { Account } from '../shared/workspace';
 import type { HistoryPage, Message, Room } from '../shared/community';
 import Activities from './Activities';
 import { ChatComposer, ChatMedia } from './ChatMedia';
+import MessageMenu from './MessageMenu';
 import { useRoom, dateLabel, type RoomClient } from './useRoom';
 import './live-room.css';
 
@@ -25,12 +26,15 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState(false);
   const [search, setSearch] = useState('');
-  const [extra, setExtra] = useState<HistoryPage>();
+  const [pages, setExtra] = useState<(HistoryPage & {revision:number})>();
+  const extra = pages?.revision === room.historyRevision ? pages : undefined;
+  const [favorites, setFavorites] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
   const bottom = useRef(true);
   const previousHeight = useRef(0);
   const messages = [...(extra?.messages ?? []),...room.messages];
-  const visible = messages.filter(m => !(filter && m.broadcast) &&
+  const saved = new Set(room.savedIds);
+  const visible = messages.filter(m => (!favorites || saved.has(m.id)) && !(filter && m.broadcast) &&
     (m.name+m.text).toLowerCase().includes(search.trim().toLowerCase()));
   const latest = room.messages.at(-1)?.id;
   const previous = useRef<Message[]>(room.messages);
@@ -48,7 +52,7 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
       feed.current.scrollTop += feed.current.scrollHeight - previousHeight.current;
       previousHeight.current = 0;
     } else if (bottom.current && !search) feed.current.scrollTop = feed.current.scrollHeight;
-  },[latest,extra,filter,search,tab]);
+  },[latest,extra,filter,search,tab,favorites]);
   const earlier = async () => {
     if (!messages.length || loading) return;
     setLoading(true);
@@ -56,7 +60,8 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
     try {
       const page = await client.request<HistoryPage>('/history?before=' + messages[0].id);
       previousHeight.current = feed.current?.scrollHeight ?? 0;
-      setExtra(items => ({ more:page.more, messages:[...page.messages,...(items?.messages ?? [])] }));
+      setExtra(items => ({ more:page.more, revision:room.historyRevision,
+        messages:[...page.messages,...(items?.revision===room.historyRevision?items.messages:[])] }));
     } catch (err) { setError((err as Error).message); }
     finally { setLoading(false); }
   };
@@ -64,24 +69,30 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
     {publish ? <div className="live-intro"><Radio/><h2>給所有會員的日常</h2>
       <p>文字、圖片與語音發布後會存進{creator.name}的聊天室，所有有權限的粉絲都看得到。</p></div> :
       <>
-        {owner && <div className="live-filters">
-          <button aria-pressed={filter} onClick={() => setFilter(value => !value)}>{filter?'顯示全部':'只看粉絲'}</button>
+        <div className="live-filters">
+          {owner && <button aria-pressed={filter} onClick={() => setFilter(value => !value)}>{filter?'顯示全部':'只看粉絲'}</button>}
+          <button aria-pressed={favorites} aria-label="只看收藏" onClick={() => setFavorites(value=>!value)}>
+            <Bookmark size={14} fill={favorites?'currentColor':'none'}/>收藏 {saved.size}</button>
           <label><Search size={14}/><input type="search" aria-label="搜尋聊天訊息" value={search}
             placeholder="搜尋已載入的留言" onChange={e => setSearch(e.target.value)}/></label>
-          <button onClick={settings}><ShieldCheck size={15}/>禁忌詞</button>
-        </div>}
+          {owner && <button onClick={settings}><ShieldCheck size={15}/>禁忌詞</button>}
+        </div>
         <div className="live-feed" ref={feed} role="log" aria-live="polite" aria-label="聊天室訊息"
           onScroll={e => { const node=e.currentTarget; bottom.current = node.scrollHeight-node.scrollTop-node.clientHeight < 70; }}>
           {(extra?.more ?? room.more) && <button className="live-older" disabled={loading} onClick={earlier}>載入更早的訊息</button>}
           {!visible.length && <div className="live-empty"><MessageCircle size={28}/>
-            <h3>{search || filter ? '沒有符合的留言' : owner ? '向大家說聲嗨吧！' : '今天想和'+creator.name+'分享什麼？'}</h3>
-            <p>{owner ? '你的訊息會廣播給所有會員。' : '只有你和這位創作者看得到你的留言。'}</p></div>}
+            <h3>{favorites?'已載入的訊息中沒有符合的收藏':search || filter ? '沒有符合的留言' : owner ? '向大家說聲嗨吧！' : '今天想和'+creator.name+'分享什麼？'}</h3>
+            <p>{favorites?'點訊息旁的 ⋯ 即可收藏，也可以載入更早的訊息。':owner ? '你的訊息會廣播給所有會員。' : '只有你和這位創作者看得到你的留言。'}</p></div>}
           {visible.map(item => {
-            const own = item.broadcast === owner;
+            const own = item.mine;
             return <article key={item.id} className={own?'live-own':''}>
               <div className="live-meta"><strong>{own?'你':item.name}</strong>
                 {item.broadcast && <span><Radio size={12}/>全員廣播</span>}
-                <time title={new Date(item.time).toLocaleString('zh-TW')}>{dateLabel(item.time)}</time></div>
+                <time title={new Date(item.time).toLocaleString('zh-TW')}>{dateLabel(item.time)}</time>
+                {saved.has(item.id) && <Bookmark size={13} fill="currentColor"/>}
+                <MessageMenu key={String(item.recalled)} item={item} artist={creator.id} saved={saved.has(item.id)}
+                  act={client.act} notice={notice}/></div>
+              {item.recalled && <small className="message-recalled">{own?'你已收回訊息':'對方已收回訊息'}</small>}
               {item.text && <p>{item.text}</p>}
               {item.attachments.map(file => <ChatMedia key={file.id} artist={creator.id} file={file}
                 author={own?'你':item.name}/>)}
@@ -90,9 +101,10 @@ function Conversation({ client, room, user, creator, notice, settings, tab, sent
         </div>
       </>}
     {error && <p className="live-alert" role="alert">{error}</p>}
-    <ChatComposer act={client.act} owner={owner} sender={user.displayName} artist={creator.name}
+    <ChatComposer act={client.act} owner={owner} sender={user.displayName} artist={creator.name} access={room.access}
       publish={publish} hidden={tab==='rewards'} sent={points => {
         setFilter(false);
+        setFavorites(false);
         setSearch('');
         bottom.current = true;
         if (points) notice('首次留言任務完成，獲得 ' + points + ' 點！');

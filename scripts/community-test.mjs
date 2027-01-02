@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { checkMedia } from './media-test.mjs';
+import { checkControls } from './chat-controls-test.mjs';
 
 // Separate cookie jars. Only use the temporary preview database and its disposable accounts.
 export async function checkCommunity(url, passwords, owner) {
@@ -105,6 +106,7 @@ export async function checkCommunity(url, passwords, owner) {
     await button(a,'回到聊天室').click();
     await delivered(a,'甲的心情 🌊');
     const mediaURLs = await checkMedia(a,b,creator,admin);
+    await checkControls(a,b,creator,send);
     // A stream event cannot bypass the next authenticated read, even for an open tab.
     await owner.query(`UPDATE community.passes SET enabled=false
       WHERE fan_id=(SELECT id FROM identity.accounts WHERE username='fan')

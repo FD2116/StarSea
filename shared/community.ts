@@ -3,6 +3,11 @@ import type { Attachment } from './media.js';
 
 const text = (limit: number) => z.string().trim().min(1).max(limit).refine(s => !s.includes('\0'));
 export const messageInput = z.strictObject({ clientId: z.uuid(), text: text(500) });
+export const actionInput = z.strictObject({
+  messageId:z.uuid(), action:z.enum(['hide','recall','save','unsave']),
+});
+export type MessageAction = z.infer<typeof actionInput>;
+export type ChatAccess = { tier:string | null; level:number | null; images:boolean; voice:boolean };
 export const mediaFields = messageInput.extend({ text: z.string().trim().max(500).refine(s => !s.includes('\0')).default('') });
 export const checkInInput = z.strictObject({ campaignId: z.uuid() });
 export const redeemInput = z.strictObject({ perkId: z.uuid() });
@@ -20,6 +25,8 @@ export type CampaignInput = z.infer<typeof campaignInput>;
 export type Message = {
   id: string; name: string; text: string; broadcast: boolean; time: string;
   attachments: Attachment[];
+  mine: boolean;
+  recalled: boolean;
 };
 export type HistoryPage = { messages: Message[]; more: boolean };
 export type Receipt = {
@@ -27,6 +34,9 @@ export type Receipt = {
 };
 export type Room = HistoryPage & {
   viewer: string;
+  access: ChatAccess;
+  historyRevision: number;
+  savedIds: string[];
   historyFrom: string | null;
   campaign: {
     id: string; title: string; checkIn: number; firstMessage: number; startedAt: string;

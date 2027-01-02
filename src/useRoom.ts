@@ -29,7 +29,7 @@ export function useRoom(user: Account, artist: string) {
     const body = await response.json().catch(() => null);
     if (!response.ok || !body) {
       const message = body?.title ?? '服務暫時無法使用。';
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401 || (response.status === 403 && !['MEDIA_FORBIDDEN','NOT_SENDER'].includes(body?.code))) {
         setError(message);
         setRoom(undefined);
       }
