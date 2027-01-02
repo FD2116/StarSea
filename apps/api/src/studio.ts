@@ -8,7 +8,7 @@ export async function workspace(db: Database, creatorId: string): Promise<Worksp
   if (!data) return null;
   const { creator, intro, plans, board } = data.detail;
   const revision = createHash('sha256').update(JSON.stringify([
-    creator.name,creator.nameEn,creator.portraitUrl,creator.title,intro,board,plans,
+    creator.name,creator.nameEn,creator.portraitUrl,creator.title,intro,data.detail.appearance,board,plans,
   ])).digest('hex');
   return { ...data, revision };
 }
@@ -29,6 +29,8 @@ export async function publish(client: PoolClient, creatorId: string, actor: stri
 
   const name = update.name ?? creator.name;
   const nameEn = update.nameEn ?? creator.nameEn;
+  const appearance = update.appearance ?? current.detail.appearance;
+  if (JSON.stringify(appearance)!==JSON.stringify(current.detail.appearance)) changes.push('更新藝人頁的星空配色、封面或玻璃質感');
   const board = update.board ?? current.detail.board;
   if (name!==creator.name || nameEn!==creator.nameEn) changes.push('更新藝人顯示名稱');
   if (JSON.stringify(board)!==JSON.stringify(current.detail.board)) changes.push('更新藝人拼貼板，共 '+board.length+' 個模組');
@@ -40,8 +42,8 @@ export async function publish(client: PoolClient, creatorId: string, actor: stri
   if (changes.length || update.title !== creator.title || update.intro !== intro) {
     if (update.title !== creator.title) changes.push('更新了個人標題');
     if (update.intro !== intro) changes.push('更新了自我介紹');
-    await client.query('UPDATE catalog.creators SET title=$2, intro=$3, name=$4, name_en=$5, board=$6 WHERE id=$1',
-      [creatorId, update.title, update.intro, name, nameEn, JSON.stringify(board)]);
+    await client.query('UPDATE catalog.creators SET title=$2, intro=$3, name=$4, name_en=$5, board=$6, appearance=$7 WHERE id=$1',
+      [creatorId, update.title, update.intro, name, nameEn, JSON.stringify(board), JSON.stringify(appearance)]);
   }
 
   const moved = plans.length !== update.plans.length || plans.some((plan, i) => update.plans[i].planId !== plan.planId);

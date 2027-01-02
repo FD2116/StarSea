@@ -7,6 +7,7 @@ import MessageComposer from './MessageComposer';
 import CreatorChat from './CreatorChat';
 import LiveRoom, { type LiveTab } from './LiveRoom';
 import CreatorSettings from './CreatorSettings';
+import { skyClass } from './Starlight';
 import { ArtistHero, CreatorBoard } from './CreatorBoard';
 import StudioEditor from './StudioEditor';
 import AdminCenter from './AdminCenter';
@@ -209,7 +210,7 @@ function StarSea({ creators: original, initialTiers, initialRules }: Catalog) {
 
 
   function renderProfile() {
-    return <div className="profile-page"><button className="back-button" onClick={() => navigate('discover')}><ArrowLeft size={16} />回到探索</button><div className="profile-layout"><div><ArtistHero artist={creator}/>{!offlineDemo && user?.role === 'fan' && <div className="club-links">
+    return <div className={'profile-page '+skyClass(creator)}><button className="back-button" onClick={() => navigate('discover')}><ArrowLeft size={16} />回到探索</button><div className="profile-layout"><div><ArtistHero artist={creator}/>{!offlineDemo && user?.role === 'fan' && <div className="club-links">
       <button className="button secondary" onClick={() => openChat(creator.id)}><MessageCircle size={16}/>前往聊天室</button>
       <button className="button secondary" onClick={() => openChat(creator.id,'rewards')}><Sparkles size={16}/>任務與兌換</button>
     </div>}{!offlineDemo ? <CreatorBoard board={creator.board} intro={creator.intro}/> : <><section className="about-creator"><div className="section-heading"><h2>關於我的小小宇宙</h2><Sparkles size={19} /></div><p>{creator.intro}</p><div className="creator-facts"><span><Users size={16} /><strong>{creator.members}</strong> 位星光會員</span><span><CalendarDays size={16} />每週 3–5 次日常分享</span></div></section><section><div className="section-heading"><div><h2>先靠近一點點</h2><p>這些是你可以在這裡遇見的日常。</p></div><Pill>公開內容範例</Pill></div><article className="daily-card profile-post"><div className="post-author"><Avatar creator={creator} /><div><strong>{creator.name} {creator.en}<CheckCircle2 size={13} /></strong><small>今天 09:12 · 語音日常</small></div><Pill>公開預覽</Pill></div><p>早安，今天也一起好好生活吧。<br />出門之前，送你一點小小的勇氣 ☁️</p><Voice /><div className="post-foot"><span><Headphones size={14} />語音互動示範 · 無實際音訊</span><Heart size={16} /></div></article><div className="locked-preview"><div className="locked-preview-art sky-photo" /><div><Pill><LockKeyhole size={12} />會員限定</Pill><h3>還有好多小日常，想慢慢說給你聽。</h3><p>生活照片、睡前語音，還有那些突然想到的小事。</p><button className="text-button" onClick={() => subscribed.includes(creator.id) ? openChat(creator.id) : showMembershipPlans()}>{subscribed.includes(creator.id) ? '前往聊天室' : '查看所有會員等級'}<ArrowRight size={15} /></button></div></div></section></>}</div><aside className="profile-plan"><MembershipBook key={creator.id} tiers={tiers[creator.id]} selectedId={selectedTiers[creator.id]} memberTierId={memberPlans[creator.id]?.id} onSelect={id => setSelectedTiers(items => ({ ...items, [creator.id]: id }))} onJoin={tier => startSubscription(creator.id, tier)} onOpenChat={() => openChat(creator.id)} /><p className="fiction-note">{offlineDemo ? '角色、方案與內容皆為虛構展示。' : '公開方案由創作者維護，訂閱展示不會扣款。'}</p></aside></div></div>;

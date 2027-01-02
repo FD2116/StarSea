@@ -35,7 +35,7 @@ const summary = `c.id, c.slug, c.name, c.name_en AS "nameEn", c.title, c.tags, c
   c.format, c.portrait_url AS "portraitUrl", c.portrait_x AS "portraitX", c.theme,
   to_char(c.joined_on, 'YYYY-MM-DD') AS "joinedOn", c.sample_member_count AS "memberCount",
   c.starting_price_twd AS "startingPriceTwd"`;
-const extra = `c.board, c.intro, 'demo-v1' AS "termsVersion",
+const extra = `c.appearance, c.board, c.intro, 'demo-v1' AS "termsVersion",
   COALESCE((SELECT jsonb_agg(jsonb_build_object(
     'id', p.id, 'planId', p.plan_id, 'name', p.name, 'amountTwd', p.amount_twd,
     'currency', 'TWD', 'description', p.description, 'benefits', p.benefits,
@@ -81,14 +81,14 @@ export async function studioDetail(db: Database, id: string) {
     raw.intro AS original, raw.portrait_url AS art, raw.portrait_x AS pos
     FROM catalog.public_creators c JOIN catalog.creators raw ON raw.id=c.id WHERE c.id=$1`,[id]);
   if (!rows.length) return null;
-  const { original, art, pos, intro:_, board, plans, termsVersion, ...creator } = rows[0];
-  return {detail:detailSchema.parse({creator,intro:original,board,plans,termsVersion}),
+  const { original, art, pos, intro:_, appearance, board, plans, termsVersion, ...creator } = rows[0];
+  return {detail:detailSchema.parse({creator,intro:original,appearance,board,plans,termsVersion}),
     defaultPortrait:{portraitUrl:art,portraitX:pos}};
 }
 
 export async function getCreator(db: Database, id: string) {
   const { rows } = await db.query(`SELECT ${summary}, ${extra} FROM catalog.public_creators c WHERE c.id=$1`, [id]);
   if (!rows.length) return null;
-  const { intro, board, plans, termsVersion, ...creator } = rows[0];
-  return detailSchema.parse({ creator, intro, board, plans, termsVersion });
+  const { intro, appearance, board, plans, termsVersion, ...creator } = rows[0];
+  return detailSchema.parse({ creator, intro, appearance, board, plans, termsVersion });
 }

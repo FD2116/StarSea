@@ -1,13 +1,14 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { ArrowDown, ArrowUp, Camera, Columns2, Eye, GripVertical, Plus, Trash2, Undo2, X } from 'lucide-react';
-import { boardLimit, type Block } from '../shared/board';
+import { ArrowDown, ArrowUp, Camera, Eye, GripVertical, Plus, Trash2, Undo2, X } from 'lucide-react';
+import { SkyOptions, skyClass, widthClass } from './Starlight';
+import { boardLimit, type Appearance, type Block } from '../shared/board';
 import { imageBytes, imageTypes } from '../shared/media';
 import type { Workspace } from '../shared/workspace';
 import { portraitStyle, type Creator } from './discoveryData';
 import { ArtistHero, BoardContent, CreatorBoard, modules } from './CreatorBoard';
 
 export type ProfileDraft = {
-  name:string; nameEn:string; title:string; intro:string; board:Block[]; avatar?:string|null;
+  name:string; nameEn:string; title:string; intro:string; appearance:Appearance; board:Block[]; avatar?:string|null;
 };
 type Kind = Block['kind'];
 function makeBlock(kind:Kind):Block {
@@ -16,6 +17,9 @@ function makeBlock(kind:Kind):Block {
     case 'stream': return {kind,wide:false,title:'',url:'',when:''};
     case 'preferences': return {kind,wide:false,title:'我的喜好',text:''};
     case 'note': return {kind,wide:false,title:'給你的話',text:''};
+    case 'countdown': return {kind,wide:false,title:'下一次見面',at:''};
+    case 'question': return {kind,wide:false,title:'',answer:''};
+    case 'color': return {kind,wide:false,title:'我的應援色',hex:'#bca3ff'};
     case 'link': return {kind,wide:false,title:'',url:''};
   }
 }
@@ -39,8 +43,8 @@ type Props = {
   change:(patch:Partial<ProfileDraft>)=>void; processing:(value:boolean)=>void;
 };
 export default function BoardEditor({ original,fallback,draft,change,processing }:Props) {
-  const { board, avatar, intro, name, nameEn, title } = draft;
-  const artist = {...original, name, en:nameEn, title, intro, board,
+  const { appearance, board, avatar, intro, name, nameEn, title } = draft;
+  const artist = {...original, appearance, name, en:nameEn, title, intro, board,
     ...(avatar===null ? fallback : avatar ? {portraitUrl:avatar,portraitX:null} : {})};
   const [focus,select] = useState(0);
   const [error,setError] = useState('');
@@ -108,7 +112,7 @@ export default function BoardEditor({ original,fallback,draft,change,processing 
     select(Math.max(0,focus-1));
   }
 
-  return <div className="board-editor">
+  return <div className={'board-editor '+skyClass(artist)}>
     <div className="surface public-fields artist-fields">
       <div className="artist-photo">
         <div className="portrait" style={portraitStyle(artist)} role="img" aria-label="頭像預覽"/>
@@ -127,6 +131,10 @@ export default function BoardEditor({ original,fallback,draft,change,processing 
       </div>
       {error && <p role="alert">{error}</p>}
     </div>
+    <section className="style-lab" aria-label="藝人頁外觀">
+      <div className="sky-sample"><ArtistHero artist={artist}/></div>
+      <SkyOptions value={appearance} change={value=>change({appearance:value})}/>
+    </section>
     <header className="board-heading"><div><h2>我的拼貼板 <small>{board.length} / {boardLimit}</small></h2>
       <p>拖曳或點選模組加入，選取卡片編輯。發布後所有訪客都看得到，喜好只填想公開的內容。</p></div>
       <button type="button" className="button secondary" onClick={()=>preview.current?.showModal()}><Eye size={16}/>預覽草稿</button>
@@ -142,7 +150,7 @@ export default function BoardEditor({ original,fallback,draft,change,processing 
     </div>
     <div className="board-workspace">
       <div ref={canvas} className="creator-board board-canvas" aria-label="拼貼板編排區" {...drop(board.length)}>
-        {board.map((item,i) => <article key={i} className={(item.wide?'board-wide ':'')+(target===i?'board-target':'')}
+        {board.map((item,i) => <article key={i} className={widthClass(item)+' '+(target===i?'board-target':'')}
           data-selected={i===focus} draggable onDragStart={e=>start(e,i)} onDragEnd={end} {...drop(i)}>
           <BoardContent item={item} intro={intro} edit/>
           <button type="button" aria-pressed={i===focus} aria-label={'編輯第'+(i+1)+'個模組'} onClick={()=>edit(i)}><GripVertical size={18}/></button>
@@ -159,12 +167,21 @@ export default function BoardEditor({ original,fallback,draft,change,processing 
           <div className="board-tools">
             <button aria-label="往前移動" title="往前移動" disabled={!focus} onClick={()=>place(focus,focus-1)}><ArrowUp size={17}/></button>
             <button aria-label="往後移動" title="往後移動" disabled={focus===board.length-1} onClick={()=>place(focus,focus+1)}><ArrowDown size={17}/></button>
-            <button onClick={()=>patch({wide:!active.wide})}><Columns2 size={16}/>{active.wide?'改半寬':'改全寬'}</button>
             <button aria-label="移除模組" title="移除模組" onClick={remove}><Trash2 size={16}/></button>
+          </div>
+          <small>桌機卡片寬度 · 手機會排成單欄</small>
+          <div className="width-tools" role="group" aria-label="桌機卡片寬度">
+            {(['third','half','two-thirds','wide'] as const).map((width,i)=>
+              <button type="button" key={width} aria-pressed={widthClass(active)==='board-'+width}
+                onClick={()=>patch({wide:width==='wide',span:width==='third'||width==='two-thirds'?width:undefined})}>
+                {['1/3','1/2','2/3','全寬'][i]}</button>)}
           </div>
           {active.kind==='intro' ?
             <label>自我介紹<textarea aria-label="自我介紹" rows={6} value={intro} maxLength={800} onChange={e=>change({intro:e.target.value})}/></label> :
-            <label>模組標題<input maxLength={48} value={active.title} onChange={e=>patch({title:e.target.value})}/></label>}
+            <label>{active.kind==='question'?'問答題目':'模組標題'}<input maxLength={48} value={active.title} onChange={e=>patch({title:e.target.value})}/></label>}
+          {active.kind==='countdown' && <label>活動時間（台灣）<input type="datetime-local" value={active.at} onChange={e=>patch({at:e.target.value})}/></label>}
+          {active.kind==='question' && <label>回答內容<textarea aria-label="回答內容" rows={4} maxLength={500} value={active.answer} placeholder="點開卡片就能看見的回答" onChange={e=>patch({answer:e.target.value})}/></label>}
+          {active.kind==='color' && <label>選擇應援色<input type="color" value={active.hex} onChange={e=>patch({hex:e.target.value})}/></label>}
           {active.kind==='stream' && <label>直播時間（選填）<input placeholder="週五 20:00（台灣時間）" maxLength={60} value={active.when} onChange={e=>patch({when:e.target.value})}/></label>}
           {'url' in active && <label>連結網址<input type="url" value={active.url} maxLength={600} placeholder="https://" onChange={e=>patch({url:e.target.value})}/></label>}
           {'text' in active && <label>{active.kind==='note'?'筆記內容':'偏好標籤'}<textarea aria-label={active.kind==='note'?'筆記內容':'偏好標籤'} rows={4} value={active.text} maxLength={500}
@@ -174,7 +191,7 @@ export default function BoardEditor({ original,fallback,draft,change,processing 
         {undo && <button className="text-button" onClick={()=>{change({board:undo});setUndo(undefined);}}><Undo2 size={15}/>復原移除</button>}
       </aside>
     </div>
-    <dialog ref={preview} className="board-preview" aria-label="藝人頁草稿">
+    <dialog ref={preview} className={'board-preview '+skyClass(artist)} aria-label="藝人頁草稿">
       <header><strong>藝人頁預覽 · 尚未發布</strong><button aria-label="關閉預覽" onClick={()=>preview.current?.close()}><X size={20}/></button></header>
       <ArtistHero artist={artist}/><CreatorBoard board={board} intro={intro}/>
     </dialog>

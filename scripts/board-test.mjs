@@ -8,7 +8,7 @@ export async function checkBoard(page,browser,url) {
   const label = name => page.getByLabel(name,{exact:true});
   const capture = async (locator,name) => {
     if(process.env.STARSEA_TEST_SCREENSHOTS==='1') await locator.screenshot({
-      path:'artifacts/StarSea-'+name+'.png',style:'.topbar,.mobile-nav{visibility:hidden!important}',
+      path:'artifacts/StarSea-'+name+'.png',style:'.topbar,.mobile-nav,.skip-link{visibility:hidden!important}',
     });
   };
   await button('藝人拼貼板').click();
@@ -28,24 +28,41 @@ export async function checkBoard(page,browser,url) {
   await label('連結網址').fill('https://example.org/live');
   await button('加入興趣與偏好').click();
   await label('偏好標籤').fill('獨立音樂、旅行、手沖咖啡');
-  await button('改全寬').click();
-  await button('改半寬').click();
+  await button('全寬').click();
+  await button('1/2').click();
   await block(3).dragTo(block(2));
   assert.equal(await board.locator('article').nth(1).locator('.board-preferences').count(),1);
   await button('加入自由筆記').click();
   await label('筆記內容').fill('下一次見面時，帶一首你最喜歡的歌吧。');
-  await button('改全寬').click();
+  await button('全寬').click();
   await button('加入外部連結').click();
   await button('移除模組').click();
   await button('復原移除').click();
   await block(5).click();
   await button('移除模組').click();
+  await button('全景封面').click();
+  await button('透亮').click();
+  await button('深海').click();
+  await button('加入活動倒數').click();
+  const eventDay = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  await label('活動時間（台灣）').fill(eventDay+'T20:00');
+  await button('2/3').click();
+  await button('加入應援色').click();
+  await label('選擇應援色').fill('#8feacf');
+  await button('1/3').click();
+  await button('加入星光問答').click();
+  await label('問答題目').fill('今晚會唱什麼？');
+  await label('回答內容').fill('從粉絲點的歌開始。');
+  await button('全寬').click();
   await block(3).click();
+  await capture(page.locator('.style-lab'),'starlight-picker');
   await page.locator('.board-editor').evaluate(el=>el.scrollIntoView({block:'center'}));
   await capture(page.locator('.board-editor'),'artist-editor');
   await button('預覽草稿').click();
   const preview=page.getByRole('dialog',{name:'藝人頁草稿'});
   await preview.getByText('深夜歌回 · 夏日來信').waitFor();
+  await preview.getByRole('timer').waitFor();
+  assert.ok(await preview.evaluate(el=>el.matches('.sky-blue.frame-cover.glass-clear')));
   const getCatalog=async()=> (await page.request.get(url+'v1/creators?include=plans')).json();
   assert.ok(!JSON.stringify(await getCatalog()).includes('夏日來信'));
   await button('關閉預覽').click();
@@ -60,7 +77,9 @@ export async function checkBoard(page,browser,url) {
   await board.getByText('深夜歌回 · 夏日來信').waitFor();
   assert.equal(await label('藝人名稱').inputValue(),'森野凪・夜間電台');
   const artist = (await getCatalog()).items.find(item=>item.slug==='nagi');
-  assert.deepEqual(artist.board.map(b=>b.kind),['intro','stream','preferences','note']);
+  assert.deepEqual(artist.board.map(b=>b.kind),['intro','stream','preferences','note','countdown','color','question']);
+  assert.deepEqual(artist.appearance,{palette:'blue',frame:'cover',glass:'clear'});
+  assert.equal(await button('透亮').getAttribute('aria-pressed'),'true');
   const guest=await browser.newPage({viewport:{width:1440,height:1060}});
   try {
     await guest.goto(url);
@@ -70,10 +89,26 @@ export async function checkBoard(page,browser,url) {
     await guest.locator('.board-chips').getByText('旅行').waitFor();
     const live=guest.locator('.board-stream a');
     assert.equal(await live.getAttribute('href'),'https://example.org/live');
-    await capture(guest.locator('.profile-layout>div').first(),'artist-public');
+    await guest.locator('.profile-page.sky-blue.glass-clear.frame-cover').waitFor();
+    await guest.getByText('查看回答').click();
+    await guest.getByText('從粉絲點的歌開始。').waitFor();
+    await guest.getByText('收合回答').waitFor();
+    await guest.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.savedHex=text;}}}));
+    await guest.getByRole('button',{name:'複製應援色'}).click();
+    assert.equal(await guest.evaluate(()=>window.savedHex),'#8FEACF');
+    const clock = guest.getByRole('timer');
+    const initial = await clock.innerText();
+    await guest.waitForFunction(first=>document.querySelector('.sky-clock')?.innerText!==first,initial);
+    const width=selector=>guest.locator(selector).evaluate(el=>el.getBoundingClientRect().width);
+    assert.ok(await width('.board-countdown')>1.8*await width('.board-color'));
+    await capture(guest.locator('.profile-layout>div').first(),'starlight-public');
     await guest.setViewportSize({width:390,height:844});
     assert.ok(await guest.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await capture(guest.locator('.creator-board'),'artist-mobile');
+    assert.equal(await width('.board-countdown'),await width('.board-color'));
+    await capture(guest.locator('.creator-board'),'starlight-mobile');
+    await guest.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await guest.locator('.sky-stars svg').first().evaluate(el=>getComputedStyle(el).animationName),'none');
+    console.log('PASS: starlight style, draft and published appearance, widths, countdown, Q&A, support color and reduced motion.');
   } finally {await guest.close();}
   console.log('PASS: avatar, editable name, drag-in, reorder, sizing, removal, private preview, publish and mobile public board.');
 }

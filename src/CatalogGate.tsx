@@ -20,10 +20,10 @@ async function load(signal: AbortSignal) {
     if (!response.ok) throw new Error('Catalog unavailable');
     const page = expandedPageSchema.parse(await response.json());
     if (!page.items.length && page.nextCursor) throw new Error('Invalid catalog cursor');
-    for (const { intro, board, plans, termsVersion, ...creator } of page.items) {
+    for (const { intro, appearance, board, plans, termsVersion, ...creator } of page.items) {
       if (ids.has(creator.id)) throw new Error('Catalog changed while loading');
       ids.add(creator.id);
-      details.push({ creator, intro, board, plans, termsVersion });
+      details.push({ creator, intro, appearance, board, plans, termsVersion });
     }
     cursor = page.nextCursor;
     if (!cursor && details.length !== page.total) throw new Error('Incomplete catalog');
