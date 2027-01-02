@@ -24,7 +24,7 @@ export default function StudioEditor({ id, onPublished, ...props }: Props) {
   const load = (data: Workspace) => {
     setState(data);
     const {name,nameEn,title} = data.detail.creator;
-    setDraft({name,nameEn,title,intro:data.detail.intro,board:data.detail.board});
+    setDraft({name,nameEn,title,intro:data.detail.intro,appearance:data.detail.appearance,board:data.detail.board});
   };
   useEffect(() => {
     let active = true;
@@ -48,18 +48,18 @@ export default function StudioEditor({ id, onPublished, ...props }: Props) {
   if (!state || !rules || !draft) return <div className="workspace-message" role="status">{error || '正在載入工作室…'}
     {error && <button className="button secondary" onClick={retry}>重新載入</button>}</div>;
   const { revision } = state;
-  const { name,nameEn,title,intro,board,avatar } = draft;
+  const { name,nameEn,title,intro,appearance,board,avatar } = draft;
   const catalog = toCatalog([state.detail]);
 
   async function save(tiers: MembershipTier[]) {
     if (!name.trim() || !nameEn.trim()) throw new Error('請在藝人拼貼板填寫名稱和別名。');
     const invalid = board.findIndex(item=>!blockSchema.safeParse(item).success);
-    if (invalid>=0) throw new Error('請檢查拼貼板第 '+(invalid+1)+' 個模組，填寫標題和內容，連結須使用 HTTPS。');
+    if (invalid>=0) throw new Error('請檢查拼貼板第 '+(invalid+1)+' 個模組，確認標題、內容、活動時間或 HTTPS 連結是否填妥。');
     if (!title.trim() || !intro.trim()) throw new Error('請填寫公開標題與自我介紹。');
     setSaving(true);
     try {
       const result = workspaceSchema.parse(await api(path, 'PUT', {
-        name, nameEn, board, avatar, title, intro, revision,
+        name, nameEn, appearance, board, avatar, title, intro, revision,
         plans: tiers.map(tier => ({
           ...(tier.versionId && { planId: tier.id }), name: tier.name, amountTwd: tier.price,
           description: tier.description, benefits: tier.benefits,

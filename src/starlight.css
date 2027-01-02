@@ -1,0 +1,189 @@
+/* Shared by the studio canvas, draft and public artist page. */
+.sky-lilac {--sky:184 158 255;--flare:121 179 255;--halo:255 177 224}
+.sky-sage {--sky:110 243 208;--flare:104 173 255;--halo:212 252 177}
+.sky-peach {--sky:255 176 170;--flare:201 147 253;--halo:255 218 142}
+.sky-blue {--sky:114 198 255;--flare:145 141 253;--halo:140 247 244}
+.starlight {
+  --mist:rgb(19 25 50 / .61);--diffusion:26px;
+  --ice:color-mix(in srgb,rgb(var(--sky)) 40%,#fff);
+  --edge:rgb(var(--sky) / .31);
+  --glaze:linear-gradient(132deg,rgb(255 255 255 / .096),rgb(var(--sky) / .024) 58%,rgb(var(--flare) / .088));
+  --shine:inset 0 1px 0 #ffffff29,inset 1px 0 0 #ffffff0d,inset 0 -1px 0 #fff1,0 16px 44px #03071836;
+}
+.starlight.glass-clear {--mist:rgb(10 17 38 / .33);--diffusion:11px}
+.starlight.profile-page {position:relative;isolation:isolate}
+.starlight.profile-page::before,.starlight.board-preview::before {
+  content:"";position:absolute;pointer-events:none;inset:-60px -14px 0;z-index:-1;
+  background:radial-gradient(ellipse 36% 34% at 14% 28%,rgb(var(--sky) / .34),transparent),
+    radial-gradient(ellipse 31% 42% at 85% 44%,rgb(var(--flare) / .33),transparent),
+    radial-gradient(ellipse 35% 28% at 54% 57%,rgb(var(--halo) / .22),transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 92%,transparent);
+}
+.starlight .profile-hero,.starlight .creator-board>article .board-content,.starlight .membership-book,.starlight .board-inspector {
+  background:var(--glaze),var(--mist);border:1px solid var(--edge);
+  box-shadow:var(--shine);backdrop-filter:blur(var(--diffusion)) saturate(138%);
+  border-radius:26px;color:#f8f8ff;
+}
+.starlight .profile-hero {
+  isolation:isolate;align-items:center;min-height:376px;container-type:inline-size;
+  border-radius:34px;border-color:rgb(var(--sky) / .46);
+  background:radial-gradient(ellipse 51% 68% at 84% 8%,rgb(var(--sky) / .38),transparent),
+    radial-gradient(ellipse 42% 70% at 55% 106%,rgb(var(--flare) / .28),transparent),
+    linear-gradient(115deg,#1418328a,#14192d40),var(--glaze),var(--mist);
+}
+.starlight .profile-hero-copy {flex:none;width:54%;padding:40px clamp(22px,5.4cqw,60px);background:none;z-index:2}
+.starlight .profile-hero h1 {font-size:clamp(38px,6.6cqw,68px);line-height:1.21;margin:22px 0 0;color:#fff;letter-spacing:.055em;font-weight:500;text-shadow:0 1px 20px rgb(var(--sky) / .23)}
+.starlight .profile-hero h1.long-artist-name {font-size:clamp(27px,4.65cqw,50px);text-wrap:balance;letter-spacing:.025em}
+.starlight .profile-hero h1 span {color:var(--ice);font-size:clamp(19px,2.9cqw,29px);line-height:1.3;letter-spacing:.11em;margin-top:7px}
+.starlight .profile-hero-copy>p {font-size:clamp(15px,1.85cqw,19px);line-height:1.8;color:#f4f2ff;margin:22px 0;text-wrap:pretty}
+.starlight .profile-hero .tag-row {gap:8px;flex-wrap:wrap;margin:0}
+.starlight .profile-hero .tag-row span,.starlight .board-chips span {
+  border:1px solid var(--edge);border-radius:40px;font-size:13px;line-height:1.5;
+  color:var(--ice);padding:6px 14px;background:rgb(var(--sky) / .1);
+}
+.starlight .sky-kicker {color:var(--ice);letter-spacing:.19em;display:flex;align-items:center;gap:9px;font-size:11px;font-weight:600}
+.sky-kicker::after {content:"";width:44px;height:1px;background:linear-gradient(90deg,var(--ice),transparent)}
+.sky-stars,.sky-stars::before,.sky-stars::after {position:absolute;inset:0;pointer-events:none}
+.sky-stars {z-index:1;color:#fff2d7}
+.sky-stars::before,.sky-stars::after {content:"";background-image:
+  radial-gradient(circle at 15px 23px,#fffc .85px,transparent 1.35px),
+  radial-gradient(circle at 85px 78px,#fffb .65px,transparent 1.35px),
+  radial-gradient(circle at 68px 48px,rgb(var(--sky) / .86) 1px,transparent 1.6px),
+  radial-gradient(circle at 31px 91px,#fff6 .9px,transparent 1.4px);
+  background-size:153px 132px,183px 95px,187px 154px,128px 110px;
+  mask-image:linear-gradient(90deg,#0007,#0004 26%,black 48%,#0008 73%,black)}
+.sky-stars::after {transform:rotate(-11deg) scale(1.17);opacity:.63}
+.sky-stars svg {position:absolute;filter:drop-shadow(0 0 5px rgb(var(--halo)))}
+@media(prefers-reduced-motion:no-preference) {
+  .sky-stars svg {animation:stellar-glow 5s ease-in-out infinite alternate}
+  @keyframes stellar-glow {0%{opacity:.42;transform:scale(.8)}100%{opacity:1;transform:scale(1.08)}}
+}
+.starlight .star-map {color:var(--ice);position:absolute;pointer-events:none;filter:drop-shadow(0 0 6px rgb(var(--sky) / .66))}
+.profile-hero>.star-map {width:25%;top:5%;left:33%;opacity:.67}
+.sky-photo-shell {position:absolute;z-index:1;pointer-events:none}
+.starlight .sky-photo-shell .profile-portrait {inset:0;width:100%;height:100%;mask-image:none;filter:none;background-position:var(--portrait-x) 28%}
+.frame-orbit .sky-photo-shell {width:min(34cqw,306px);aspect-ratio:1;right:8%;border-radius:50%;box-shadow:0 0 60px rgb(var(--sky) / .4),0 0 110px rgb(var(--flare) / .35)}
+.frame-orbit .sky-photo-shell .profile-portrait {border-radius:50%;border:2px solid #ffffffa3;box-shadow:inset 0 0 24px #ffffff64}
+.frame-orbit .sky-photo-shell::before,.frame-orbit .sky-photo-shell::after,.frame-orbit .photo-orbit {
+  content:"";position:absolute;inset:-4%;border:1px solid #ffffff60;border-radius:50%;
+}
+.frame-orbit .sky-photo-shell::after {inset:-9%;border:1px dashed rgb(var(--sky) / .42)}
+.frame-orbit .photo-orbit {inset:22% -22%;transform:rotate(-32deg);border-color:rgb(var(--halo) / .78);box-shadow:0 0 15px rgb(var(--halo) / .13)}
+.frame-orbit .photo-orbit::after,.frame-orbit .photo-orbit::before {content:"";position:absolute;width:10px;height:10px;top:48%;left:-5px;border-radius:50%;background:#fff5df;box-shadow:0 0 7px #fff,0 0 18px rgb(var(--halo))}
+.frame-orbit .photo-orbit::before {left:auto;right:-4px;top:39%;width:7px;height:7px}
+.frame-cover .sky-photo-shell {inset:0 0 0 auto;width:60%;z-index:0;mask-image:linear-gradient(90deg,transparent,#000 39%)}
+.frame-cover .profile-hero>.star-map {width:19%;opacity:.38}
+.frame-cover .profile-hero>.sky-stars {mask-image:linear-gradient(90deg,#000b,black 46%,transparent 68%);opacity:.75}
+.frame-cover .profile-hero-copy {text-shadow:0 1px 7px #080d23}
+.starlight .creator-board:not(.board-canvas) {gap:18px;margin-top:22px}
+.starlight .creator-board {grid-template-columns:repeat(6,minmax(0,1fr))}
+.starlight .creator-board>.board-third {grid-column:span 2}
+.starlight .creator-board>.board-half {grid-column:span 3}
+.starlight .creator-board>.board-two-thirds {grid-column:span 4}
+.starlight .creator-board>article .board-content {position:relative;padding:clamp(20px,2vw,32px);overflow:hidden;background:radial-gradient(ellipse 78% 125% at 110% 110%,rgb(var(--tint,var(--sky)) / .16),transparent),var(--glaze),var(--mist)}
+.starlight .board-content header {font-size:13px;letter-spacing:.12em;line-height:1.5;color:var(--ice);margin-bottom:14px}
+.starlight .board-content header svg {color:rgb(var(--tint,var(--sky)));filter:drop-shadow(0 0 5px rgb(var(--sky) / .5))}
+.starlight .board-content h3 {font-size:21px;letter-spacing:.03em;line-height:1.5;position:relative}
+.starlight .creator-board .board-content p {color:#e0e5f5;font-size:15px;line-height:1.95;margin-top:10px;position:relative}
+.starlight .board-content .star-map {width:min(35%,170px);top:8px;right:4%;opacity:.58}
+.starlight .board-content a,.starlight .board-content small,.starlight .board-content time {font-size:13px;color:var(--ice);line-height:1.7}
+.starlight .board-stream,.starlight .board-countdown,.starlight .board-preferences {--tint:var(--halo)}
+.starlight .board-question,.starlight .board-note {--tint:var(--flare)}
+.starlight .board-content summary {display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none;width:fit-content;min-height:42px;margin-top:8px;color:var(--ice);font-size:14px}
+.starlight .board-content details:not([open]) summary>span:nth-child(2),
+.starlight .board-content details[open] summary>span:first-child {display:none}
+.starlight .board-content details[open] svg {transform:rotate(180deg)}
+.starlight .board-content summary::-webkit-details-marker {display:none}
+.sky-color,.sky-clock,.sky-options>div,.sky-options button {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sky-color,.sky-clock {margin:16px 0 8px}
+.sky-color i {width:38px;height:38px;border-radius:50%;box-shadow:0 0 20px -4px currentColor,inset 0 1px 7px #fff6;border:1px solid #fff8}
+.sky-color button {display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--edge)}
+.sky-color span {font-size:13px}
+.sky-clock {gap:6px}
+.sky-clock span {font-size:11px;color:var(--ice);text-align:center;min-width:39px;padding:6px 7px;background:#0a142959;border-radius:12px;border:1px solid #ffffff24}
+.sky-clock b {font-size:20px;font-weight:500;line-height:1.3;font-variant-numeric:tabular-nums;display:block;color:white}
+.sky-color code {font:500 15px/1.6 Consolas,monospace;letter-spacing:.06em}
+.starlight .membership-book {background:radial-gradient(ellipse 95% 42% at 60% 0%,rgb(var(--sky) / .15),transparent),var(--glaze),var(--mist)}
+.starlight .membership-book .book-sheet {border:1px solid var(--edge);border-radius:21px;background:linear-gradient(140deg,rgb(var(--sky) / .16),#10183257);box-shadow:inset 0 1px #fff2}
+.starlight .book-stack::before,.starlight .book-stack::after {display:none}
+.starlight .membership-book .plan-icon {border-radius:50%;background:rgb(var(--sky) / .12);color:var(--ice);box-shadow:0 0 22px rgb(var(--sky) / .2)}
+.starlight .membership-book .book-header,.starlight .membership-book .book-description,.starlight .membership-book .benefits li,.starlight .book-navigation-hint,.starlight .membership-book .book-chat-access {color:#e1e4f8}
+.starlight .membership-book .button.primary {background:linear-gradient(120deg,var(--ice),rgb(var(--sky)));color:#131a33;border:0;font-weight:600;border-radius:30px}
+
+.starlight .style-lab {display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.88fr);gap:24px;margin-bottom:28px;padding:18px;border:1px solid var(--edge);background:radial-gradient(ellipse at 10% 20%,rgb(var(--sky) / .22),transparent 68%),#111b2e90;border-radius:30px}
+.starlight .sky-sample .profile-hero {min-height:300px;height:100%;border-radius:23px}
+.sky-options {display:grid;align-content:center;gap:17px}
+.sky-options h3 {flex-basis:100%;font-size:14px;font-weight:500;letter-spacing:.06em;color:#dce9f5}
+.sky-options>div {gap:7px}
+.sky-options button,.width-tools button {font-size:14px;min-height:42px;justify-content:center;padding:9px 13px;border-radius:18px;background:#ffffff08;border:1px solid #edf4ff35;color:#cddaea}
+.sky-options button i {width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,rgb(var(--sky)),rgb(var(--flare)));box-shadow:0 0 12px rgb(var(--sky) / .4)}
+.sky-options button.sky-auto i {background:conic-gradient(#ffbbee,#939dff,#8bffdc,#ffbbee)}
+.sky-options button[aria-pressed=true],.width-tools button[aria-pressed=true] {background:rgb(var(--sky) / .18);border-color:var(--ice);color:white}
+.sky-options button:hover,.width-tools button:hover,.sky-color button:hover {border-color:#fff}
+.starlight .board-canvas {background-color:#0d152666;background-image:radial-gradient(#c0bce544 1px,transparent 1.5px),radial-gradient(ellipse at 65% 22%,rgb(var(--sky) / .22),transparent 80%);background-size:20px 20px,100% 100%}
+.starlight .board-canvas article>button,.starlight .board-canvas>article .board-content {border-radius:19px}
+.starlight .board-canvas article>button {z-index:2}
+.starlight .board-canvas article[data-selected=true]>button {box-shadow:inset 0 0 0 2px var(--ice);color:white}
+.starlight .board-canvas>article .board-content {padding:18px}
+.starlight .board-canvas .board-content header {padding-right:22px}
+.starlight .creator-board .board-content a {overflow-wrap:anywhere}
+.starlight .creator-board .board-content h3 {text-wrap:pretty}
+.starlight .board-inspector {background:var(--glaze),#112031}
+.starlight .board-inspector .board-tools {justify-content:flex-start}
+.starlight .board-inspector .board-tools + small {margin-bottom:-6px}
+.starlight .board-inspector input {color-scheme:dark}
+.starlight .board-inspector input[type=color] {padding:4px;min-height:50px;cursor:pointer}
+.width-tools {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.width-tools button {padding:8px 3px;border-radius:12px}
+.starlight.board-preview {width:min(966px,95vw);background:radial-gradient(ellipse at top right,rgb(var(--sky) / .19),transparent),#121a30;border-radius:28px;isolation:isolate}
+.starlight.board-preview::before {inset:0}
+.starlight.board-preview>header {position:sticky;z-index:4;top:-20px;padding:10px;background:#131c33eb;border-radius:14px}
+.starlight :is(summary,button,a):focus-visible {outline:2px solid white;outline-offset:3px}
+@container (max-width:690px) {
+  .starlight .profile-hero .profile-hero-copy {width:56%;padding:30px 24px}
+  .starlight .profile-hero h1 {font-size:clamp(32px,7cqw,42px)}
+  .starlight .profile-hero .sky-kicker {font-size:9px;letter-spacing:.12em}
+  .starlight .profile-hero .tag-row span {font-size:12px;padding:5px 10px}
+  .starlight .profile-hero-copy>p {margin:16px 0}
+  .starlight .profile-hero>.star-map {top:3%;left:41%}
+}
+@container (max-width:475px) {
+  .frame-orbit .profile-hero .profile-hero-copy {width:100%;padding:calc(53cqw + 46px) 22px 28px;text-align:center}
+  .frame-orbit .profile-hero .sky-photo-shell {width:51cqw;top:30px;right:24.5%}
+  .frame-orbit .profile-hero .star-map {width:28%;left:4%;top:9%}
+  .frame-orbit .profile-hero h1 {font-size:clamp(28px,8cqw,36px);margin:6px 0}
+  .frame-orbit .profile-hero h1>span {font-size:18px}
+  .frame-orbit .profile-hero .sky-kicker,.frame-orbit .sky-stars svg:nth-child(5) {display:none}
+  .frame-orbit .sky-stars {mask-image:linear-gradient(black 40%,#0003 70%,#0006)}
+  .frame-orbit .profile-hero .tag-row {justify-content:center}
+  .frame-orbit .profile-hero .profile-hero-copy>p {margin:12px 0}
+  .frame-cover .profile-hero .profile-hero-copy {padding:25px 16px;width:57%}
+  .frame-cover .sky-kicker::after {display:none}
+  .frame-cover .profile-hero .sky-photo-shell {width:56%;mask-image:linear-gradient(90deg,transparent,#000 43%)}
+  .frame-cover .profile-hero .sky-photo-shell .profile-portrait {background-position:var(--portrait-x) center}
+}
+@media(max-width:1020px) {
+  .starlight .style-lab {grid-template-columns:minmax(0,1fr)}
+  .sky-options {display:flex;flex-wrap:wrap}
+}
+@media(max-width:760px) {
+  .starlight .creator-board {grid-template-columns:minmax(0,1fr)}
+  .starlight .creator-board>article:is(.board-third,.board-half,.board-two-thirds,.board-wide) {grid-column:1}
+  .starlight .creator-board:not(.board-canvas) {gap:13px;margin-top:16px}
+  .starlight .profile-hero,.starlight .creator-board>article .board-content {border-radius:23px}
+  .starlight.profile-page::before {inset:-20px -6px 0}
+  .starlight .profile-hero {min-height:300px}
+  .starlight .style-lab {padding:10px;gap:16px}
+  .sky-options {padding:4px}
+  .sky-options button {font-size:13px;gap:6px;padding:8px 10px}
+  .starlight .board-content h3 {font-size:19px}
+  .starlight .board-content .star-map {opacity:.36;top:0}
+  .starlight.board-preview {padding:10px}
+  .starlight.board-preview>header {top:-10px}
+}
+@supports not (backdrop-filter:blur(1px)) {
+  .starlight.starlight {--mist:rgb(17 27 49 / .91)}
+}
+@media(prefers-reduced-transparency:reduce) {
+  .starlight.starlight {--mist:#152038;--diffusion:0px}
+}

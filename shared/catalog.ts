@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { boardSchema } from './board.js';
+import { appearanceSchema, boardSchema, initialAppearance } from './board.js';
 
 const text = z.string().trim().min(1);
 const labels = z.array(text);
@@ -20,14 +20,14 @@ export const planSchema = z.object({
   currency: z.literal('TWD'), description: text, benefits: labels.min(1),
 });
 export const detailSchema = z.object({
-  creator: creatorSchema, intro: z.string(), board: boardSchema.default([{kind:'intro',wide:true}]), plans: z.array(planSchema), termsVersion: text,
+  creator: creatorSchema, appearance:appearanceSchema.default(initialAppearance), intro: z.string(), board: boardSchema.default([{kind:'intro',wide:true}]), plans: z.array(planSchema), termsVersion: text,
 });
 export const pageSchema = z.object({
   items: z.array(creatorSchema), total: z.int().nonnegative(), nextCursor: text.nullable(),
 });
 export const expandedPageSchema = pageSchema.extend({
   items: z.array(creatorSchema.extend({
-    intro: detailSchema.shape.intro, board: detailSchema.shape.board, plans: detailSchema.shape.plans, termsVersion: detailSchema.shape.termsVersion,
+    intro: detailSchema.shape.intro, appearance:detailSchema.shape.appearance, board: detailSchema.shape.board, plans: detailSchema.shape.plans, termsVersion: detailSchema.shape.termsVersion,
   })),
 });
 export type CreatorDetail = z.infer<typeof detailSchema>;

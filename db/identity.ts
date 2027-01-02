@@ -16,7 +16,7 @@ export async function grantWriter(client: Client) {
   await client.query(`GRANT USAGE ON SCHEMA catalog, identity TO starsea_writer;
     GRANT SELECT ON identity.accounts, catalog.public_creators, catalog.public_plans TO starsea_writer;
     GRANT SELECT, INSERT, DELETE ON identity.sessions TO starsea_writer;
-    GRANT SELECT (id, status, intro, portrait_url, portrait_x), UPDATE (title, intro, name, name_en, board, avatar, avatar_id) ON catalog.creators TO starsea_writer;
+    GRANT SELECT (id, status, intro, portrait_url, portrait_x), UPDATE (title, intro, name, name_en, board, appearance, avatar, avatar_id) ON catalog.creators TO starsea_writer;
     GRANT SELECT, INSERT, UPDATE (current_version_id, retired_at, display_order) ON catalog.plans TO starsea_writer;
     GRANT SELECT, INSERT ON catalog.plan_versions, catalog.publication_log TO starsea_writer;
     GRANT USAGE ON SCHEMA community TO starsea_writer;

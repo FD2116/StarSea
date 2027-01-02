@@ -30,7 +30,7 @@ export function createApp(db: Database, writer: Pool, logging = false) {
 
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async () => {
-    await db.query('SELECT c.board FROM catalog.public_creators c, catalog.public_plans, catalog.public_avatars LIMIT 0');
+    await db.query('SELECT c.board,c.appearance FROM catalog.public_creators c, catalog.public_plans, catalog.public_avatars LIMIT 0');
     await writer.query('SELECT 1 FROM identity.accounts, identity.sessions, catalog.publication_log LIMIT 0');
     await writer.query(`SELECT p.plan_id,m.recalled_at FROM community.messages m, community.attachments,
       community.passes p, community.ledger, community.message_preferences LIMIT 0`);

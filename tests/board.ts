@@ -17,9 +17,14 @@ export async function verifyBoard(app:FastifyInstance, id:string, other:string, 
     {kind:'stream',title:'翻唱之夜',url:'https://example.org/live',when:'週五',wide:true},
     {kind:'preferences',title:'我的喜好',text:'遊戲、雜談',wide:false},
     {kind:'note',title:'一起玩',text:'週末見',wide:false},
+    {kind:'color',title:'海藍',hex:'#00ccee',wide:false,span:'third'},
+    {kind:'countdown',title:'見面會',at:'2030-09-29T19:00',wide:false,span:'two-thirds'},
+    {kind:'question',title:'最愛的樂器？',answer:'鋼琴',wide:true},
   ];
   const bytes = await sharp({create:{width:42,height:65,channels:3,background:'#4783be'}}).withMetadata().png().toBuffer();
-  const data = {revision,name:'澪的頻道', nameEn:'Mio Live',board,
+  const appearance={palette:'blue',frame:'cover',glass:'clear'};
+  assert.deepEqual(detail.appearance,{palette:'auto',frame:'orbit',glass:'frost'});
+  const data = {revision,appearance,name:'澪的頻道', nameEn:'Mio Live',board,
     avatar:'data:image/png;base64,'+bytes.toString('base64'),title:detail.creator.title,intro:'未公開的自介',
     plans:detail.plans.map(({id:_,currency:__,...plan})=>plan)};
   async function put(payload:object,status=200,cookie=creator,url=path) {
@@ -36,6 +41,12 @@ export async function verifyBoard(app:FastifyInstance, id:string, other:string, 
   await put({...data,board:Array(11).fill(board[1])},400);
   await put({...data,board:[{...board[1],html:'test'}]},400);
   await put({...data,name:' '},400);
+  await put({...data,appearance:{...appearance,glass:'unknown'}},400);
+  await put({...data,appearance:{...appearance,css:'arbitrary'}},400);
+  await put({...data,board:[{...board[3],hex:'red'}]},400);
+  await put({...data,board:[{...board[3],wide:true}]},400);
+  await put({...data,board:[{...board[4],at:'2027-02-29T24:61'}]},400);
+  await put({...data,board:[{...board[5],answer:''}]},400);
   await put({...data,avatar:'data:image/png;base64,dGVzdA=='},422);
   const published=await put(data);
   assert.notEqual(published.revision,revision);
@@ -46,6 +57,7 @@ export async function verifyBoard(app:FastifyInstance, id:string, other:string, 
   assert.equal(publicPage.intro,'');
   assert.equal(publicPage.creator.name,data.name);
   assert.deepEqual(publicPage.board,board);
+  assert.deepEqual(publicPage.appearance,appearance);
   const listed=await get('/v1/creators?include=plans');
   assert.ok(!listed.body.includes(data.intro));
   assert.ok(!listed.body.includes('base64'));
@@ -59,10 +71,15 @@ export async function verifyBoard(app:FastifyInstance, id:string, other:string, 
   const audit=(await get('/v1/admin/overview',admin)).json().recent[0];
   assert.match(audit.changes.join(' '),/拼貼板/);
   assert.ok(!JSON.stringify(audit).includes(data.intro));
-  const keep=await put({...data,avatar:undefined,revision:published.revision});
+  assert.match(audit.changes.join(' '),/玻璃/);
+  const keep=await put({...data,avatar:undefined,appearance:undefined,revision:published.revision});
+  assert.deepEqual(keep.detail.appearance,appearance);
   assert.equal(keep.changed,false);
-  const restored=await put({...data,avatar:null,board:detail.board,name:detail.creator.name,
-    nameEn:detail.creator.nameEn,intro:detail.intro,revision:keep.revision});
+  const changed=await put({...data,avatar:undefined,appearance:detail.appearance,revision:keep.revision});
+  assert.notEqual(changed.revision,keep.revision);
+  await put({...data,avatar:undefined,revision:keep.revision},409);
+  const restored=await put({...data,appearance:detail.appearance,avatar:null,board:detail.board,name:detail.creator.name,
+    nameEn:detail.creator.nameEn,intro:detail.intro,revision:changed.revision});
   assert.deepEqual(restored.detail,detail);
   await get(avatar,'',404);
   console.log('PASS: studio access, validated board, hidden bio, avatar lifecycle, stale edits, audit and rollback.');

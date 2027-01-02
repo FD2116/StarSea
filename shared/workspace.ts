@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { avatarData, boardSchema, publicName } from './board.js';
+import { appearanceSchema, avatarData, boardSchema, publicName } from './board.js';
 import { detailSchema } from './catalog.js';
 
 export type Account = {
@@ -14,7 +14,7 @@ const line = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\u0000
 export const updateSchema = z.strictObject({
   revision: z.string().regex(/^[a-f0-9]{64}$/),
   name: publicName.optional(), nameEn: publicName.optional(),
-  board: boardSchema.optional(), avatar: avatarData.nullable().optional(),
+  appearance:appearanceSchema.optional(), board: boardSchema.optional(), avatar: avatarData.nullable().optional(),
   title: line(80),
   intro: z.string().trim().min(1).max(800).refine(s => !s.includes('\0')),
   plans: z.array(z.strictObject({
